@@ -1,0 +1,405 @@
+<!doctype html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- Question: Does the earn, spend, get-overwhelmed-a-little-later loop pull you into one more round? -->
+<!-- Date: 2026-12-09 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Last Light at Site 9</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  body { font-variant-numeric: tabular-nums; }
+  canvas { display: block; position: absolute; }
+  #game { cursor: default; }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<canvas id="game"></canvas>
+<script src="vendor/three.js"></script>
+<script src="config.js"></script>
+<script src="js/core/util.js"></script>
+<script src="js/core/textures.js"></script>
+<script src="js/data/weapons.js"></script>
+<script src="js/data/perks.js"></script>
+<script src="js/data/powerups.js"></script>
+<script src="js/data/enemies.js"></script>
+<script src="js/maps/site9.js"></script>
+<script src="js/world.js"></script>
+<script src="js/models.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/zombies.js"></script>
+<script src="js/player.js"></script>
+<script src="js/game.js"></script>
+<script src="js/hud.js"></script>
+<script>
+'use strict';
+// The loop, input, screens and saved settings. The game itself lives in js/ (see js/game.js).
+// Kept for the checks: the fixed step, the clock hook, window.game and the play and figures scenes.
+
+// ---- Built to be checked ----------------------------------------------------------------
+const params = new URLSearchParams(location.search);
+const tune = new Proxy({}, { get: (_, k) => CONFIG[k].value }); // live: tune.speed is CONFIG.speed.value
+const STEP = 1 / 60;            // simulation step in seconds; motion is per second, never per frame
+const W = 1280, H = 720;        // logical size of the HUD layer
+const PIXEL = false;
+const FONT = 'Georgia, serif';
+const TITLE = 'Last Light at Site 9';
+const CONTROLS = ['WASD: move', 'Mouse: aim', 'Left click: shoot', 'Right click: aim down sights', 'R: reload', 'E: buy or use',
+  'Shift: sprint', 'Space: jump', 'Ctrl or C: crouch', 'V: knife', 'G: grenade', 'Esc: pause', 'M: mute'];
+const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 }; // a check may inject one
+const CHEAP = params.get('render') === 'cheap'; // a headless shot or check: 3D draws cheap; players never see it
+let seed;
+function rng() { // mulberry32; every gameplay random call reads this, never Math.random
+  seed = (seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), seed | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const events = []; // window.game.events: anything the game wants a run to see
+S9.MAP = S9.MAPS.site9; // the map to play: add maps in js/maps/ and pick one here
+
+// ---- Saved settings and scores ---------------------------------------------------------
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode: not saved */ } },
+};
+const settings = Object.assign({ mouse_sens: 1, fov: 75, volume: 0.5, music_volume: 0.35, quality: 1 }, store.get('s9.settings', {}));
+function applySettings() {
+  for (const k of ['mouse_sens', 'fov', 'volume', 'music_volume']) CONFIG[k].value = settings[k];
+  if (renderer) { renderer.setPixelRatio(CHEAP ? 0.5 : [0.6, 1, Math.min(2, devicePixelRatio || 1)][settings.quality]); fit(); }
+  setMuted(muted);
+}
+function saveSettings() { store.set('s9.settings', settings); applySettings(); }
+let board = store.get('s9.board', []);
+
+// ---- Screen: the 3D view under the 2D HUD ------------------------------------------------
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const view = document.getElementById('view');
+let renderer = null;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas: view, antialias: !CHEAP && settings.quality > 0, powerPreference: 'high-performance' });
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.3;
+} catch (e) { renderer = null; }
+let viewScale = 1;
+function fit() { // fills the window at any size and pixel ratio
+  const k = Math.min(innerWidth / W, innerHeight / H);
+  const s = k, r = s * (devicePixelRatio || 1);
+  canvas.width = Math.round(W * r); canvas.height = Math.round(H * r);
+  const cw = Math.round(W * s), ch = Math.round(H * s), left = Math.floor((innerWidth - cw) / 2), top = Math.max(0, Math.floor((innerHeight - ch) / 2));
+  for (const c of [canvas, view]) { c.style.width = cw + 'px'; c.style.height = ch + 'px'; c.style.left = left + 'px'; c.style.top = top + 'px'; }
+  ctx.setTransform(r, 0, 0, r, 0, 0); ctx.imageSmoothingEnabled = true;
+  if (renderer) renderer.setSize(cw, ch, false);
+  viewScale = s;
+}
+addEventListener('resize', fit);
+if (renderer) renderer.setPixelRatio(CHEAP ? 0.5 : [0.6, 1, Math.min(2, devicePixelRatio || 1)][settings.quality]);
+fit();
+S9.hud.init(ctx, W, H);
+function clear(c) { ctx.fillStyle = c; ctx.fillRect(0, 0, W, H); }
+function text(s, x, y, size, c, align = 'center') {
+  ctx.fillStyle = c; ctx.font = `${size}px ${FONT}`; ctx.textAlign = align;
+  ctx.textBaseline = 'middle'; ctx.fillText(s, x, y);
+}
+
+// ---- Input: keys by position (event.code), mouse buttons as Mouse0/Mouse2 ----------------
+const down = new Set(), hit = new Set();
+const pressed = code => hit.has(code); // true for one step after the key goes down
+let lookX = 0, lookY = 0, mouse = { x: 0, y: 0, click: false };
+const PASS = new Set(['F5', 'F11', 'F12']);
+addEventListener('keydown', e => {
+  startAudio();
+  if (!e.repeat) { down.add(e.code); hit.add(e.code); }
+  if (!PASS.has(e.code) && !(e.ctrlKey && (e.code === 'KeyR' || e.code === 'KeyW'))) e.preventDefault();
+});
+addEventListener('keyup', e => down.delete(e.code));
+addEventListener('blur', () => down.clear());
+function toLogical(e) { const b = canvas.getBoundingClientRect(); return { x: (e.clientX - b.left) / b.width * W, y: (e.clientY - b.top) / b.height * H }; }
+canvas.addEventListener('mousedown', e => {
+  startAudio();
+  const code = 'Mouse' + e.button; down.add(code); hit.add(code);
+  if (scene === 'play' && !locked()) lockMouse();
+  Object.assign(mouse, toLogical(e)); mouse.click = true;
+});
+addEventListener('mouseup', e => down.delete('Mouse' + e.button));
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('mousemove', e => {
+  if (locked()) { lookX += e.movementX * 0.0022 * tune.mouse_sens; lookY += e.movementY * 0.0022 * tune.mouse_sens; }
+  else Object.assign(mouse, toLogical(e));
+});
+addEventListener('wheel', e => { hit.add(e.deltaY > 0 ? 'WheelDown' : 'WheelUp'); }, { passive: true });
+addEventListener('pointerdown', () => startAudio());
+const locked = () => document.pointerLockElement === canvas;
+let hadLock = false;
+function lockMouse() { try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* no pointer lock here */ } }
+function unlockMouse() { try { if (document.exitPointerLock) document.exitPointerLock(); } catch (e) { /* fine */ } }
+document.addEventListener('pointerlockchange', () => {
+  if (locked()) hadLock = true;
+  else if (hadLock && scene === 'play') { scene = 'pause'; menuSel = 0; down.clear(); }
+});
+
+// ---- Audio: started on first input, mute on M --------------------------------------------
+let audio = null, muted = false;
+function startAudio() {
+  if (!audio) {
+    const ac = window.GAME_AUDIO || new (window.AudioContext || window.webkitAudioContext)(); // a check may inject one
+    const out = ac.createGain(); out.gain.value = muted ? 0 : tune.volume;
+    out.connect(ac.destination); audio = { ac, out };
+    try { S9.sfx = new S9.Audio(audio); if (run) run.sfx = S9.sfx; } catch (e) { S9.sfx = null; }
+  }
+  if (audio.ac.state === 'suspended') audio.ac.resume();
+}
+function setMuted(m) { muted = m; if (audio) audio.out.gain.value = m ? 0 : tune.volume; }
+addEventListener('tune', () => setMuted(muted)); // the tweak panel (an add-on), when added, moved a value: the volume follows
+function tone(freq, dur, type = 'square', vol = 0.3) {
+  if (!audio || muted) return;
+  const t = audio.ac.currentTime, o = audio.ac.createOscillator(), g = audio.ac.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(audio.out); o.start(t); o.stop(t + dur);
+}
+
+// ---- The run ---------------------------------------------------------------------------
+let scene, state, run = null, menuPage = 'main', menuSel = 0, menuBoxes = [], overButtons = [], overBest = false, saved = false;
+function reset() {
+  seed = Number(params.get('seed')) || CONFIG.seed;
+  // state.gained: what this run gained or learned, the high the ending shows.
+  state = { t: 0, score: 0, gained: '', round: 0, points: 0, health: 0, kills: 0 };
+  if (!renderer) return;
+  if (run) { run.dispose(); }
+  run = new S9.Game(renderer, { cheap: CHEAP, sfx: S9.sfx || null, events });
+  run.camera.aspect = W / H; run.camera.updateProjectionMatrix();
+  saved = false;
+}
+function startRun(fromClick) {
+  if (!run || run.director.round > 0 || run.over || run.time > 0) reset();
+  scene = 'play'; if (S9.sfx) S9.sfx.menuPick(); lockMouse(); hadLock = false;
+}
+function syncState() {
+  if (!run) return;
+  state.score = run.stats.earned; state.round = run.director.round; state.points = run.points;
+  state.health = Math.round(run.player.health); state.kills = run.stats.kills;
+}
+function finishRun() { // the scoreboard and the leaderboard
+  if (saved) return; saved = true;
+  const s = run.stats, entry = { round: s.round, kills: s.kills, headshots: s.headshots, earned: s.earned, date: new Date().toISOString().slice(0, 10) };
+  const prevBest = board.length ? board[0].round * 1e7 + board[0].earned : -1;
+  board.push(entry); board.sort((a, b) => b.round - a.round || b.earned - a.earned); board = board.slice(0, 10); store.set('s9.board', board);
+  overBest = entry.round * 1e7 + entry.earned > prevBest;
+  state.gained = `Round ${s.round} · ${s.kills} kills`;
+  unlockMouse();
+}
+
+// ---- Menus -----------------------------------------------------------------------------
+const QUALITY = ['Low', 'Medium', 'High'];
+function menuItems() {
+  if (menuPage === 'main') return [
+    { label: 'Play Solo', act: () => startRun() },
+    { label: 'Co-op', disabled: true, note: 'Online co-op needs a server: coming in a later build', act: () => {} },
+    { label: 'Settings', act: () => { menuPage = 'settings'; menuSel = 0; } },
+    { label: 'Leaderboard', act: () => { menuPage = 'board'; } },
+    { label: 'How to Play', act: () => { menuPage = 'howto'; } },
+  ];
+  if (menuPage === 'settings') return [
+    { label: 'Mouse sensitivity', value: settings.mouse_sens.toFixed(2), adj: d => { settings.mouse_sens = Math.round(Math.max(0.1, Math.min(4, settings.mouse_sens + d * 0.1)) * 100) / 100; } },
+    { label: 'Field of view', value: settings.fov + '°', adj: d => { settings.fov = Math.max(60, Math.min(100, settings.fov + d * 5)); } },
+    { label: 'Volume', value: Math.round(settings.volume * 100) + '%', adj: d => { settings.volume = Math.max(0, Math.min(1, Math.round((settings.volume + d * 0.1) * 10) / 10)); } },
+    { label: 'Music', value: Math.round(settings.music_volume * 100) + '%', adj: d => { settings.music_volume = Math.max(0, Math.min(1, Math.round((settings.music_volume + d * 0.1) * 10) / 10)); } },
+    { label: 'Graphics', value: QUALITY[settings.quality], adj: d => { settings.quality = (settings.quality + d + 3) % 3; } },
+    { label: 'Back', act: () => { menuPage = pausedFrom ? 'pause' : 'main'; menuSel = 0; } },
+  ];
+  if (menuPage === 'pause') return [
+    { label: 'Resume', act: () => { scene = 'play'; lockMouse(); } },
+    { label: 'Settings', act: () => { menuPage = 'settings'; menuSel = 0; } },
+    { label: 'Quit to menu', act: () => { scene = 'title'; menuPage = 'main'; menuSel = 0; pausedFrom = false; reset(); } },
+  ];
+  return [];
+}
+let pausedFrom = false;
+function menuInput() {
+  if (menuPage === 'board' || menuPage === 'howto') {
+    if (pressed('Escape') || pressed('Enter') || pressed('Backspace') || mouse.click) { menuSel = menuPage === 'board' ? 3 : 4; menuPage = 'main'; S9.sfx && S9.sfx.menuMove(); }
+    mouse.click = false; return;
+  }
+  const items = menuItems();
+  const move = d => { let i = menuSel; for (let k = 0; k < items.length; k++) { i = (i + d + items.length) % items.length; if (!items[i].disabled) break; } menuSel = i; S9.sfx && S9.sfx.menuMove(); };
+  if (pressed('ArrowDown') || pressed('KeyS')) move(1);
+  if (pressed('ArrowUp') || pressed('KeyW')) move(-1);
+  const it = items[menuSel];
+  if (it && it.adj && (pressed('ArrowLeft') || pressed('KeyA'))) { it.adj(-1); saveSettings(); }
+  if (it && it.adj && (pressed('ArrowRight') || pressed('KeyD'))) { it.adj(1); saveSettings(); }
+  if (it && (pressed('Enter') || pressed('Space'))) { if (it.adj) { it.adj(1); saveSettings(); } else if (!it.disabled) it.act(); }
+  if (pressed('Escape') && menuPage === 'settings') { menuPage = pausedFrom ? 'pause' : 'main'; menuSel = 0; }
+  // the mouse: hover selects, a click picks (on a value row, the left half lowers it)
+  for (const b of menuBoxes) {
+    if (mouse.x >= b.x && mouse.x <= b.x + b.w && mouse.y >= b.y && mouse.y <= b.y + b.h && !items[b.i].disabled) {
+      if (menuSel !== b.i) { menuSel = b.i; }
+      if (mouse.click) { const t = items[b.i]; if (t.adj) { t.adj(mouse.x < b.x + b.w * 0.6 ? -1 : 1); saveSettings(); } else t.act(); }
+    }
+  }
+  mouse.click = false;
+}
+function drawMenuPage() {
+  if (menuPage === 'board') return S9.hud.drawLeaderboard(board);
+  if (menuPage === 'howto') return S9.hud.drawHowTo();
+  const items = menuItems();
+  const title = menuPage === 'settings' ? 'SETTINGS' : menuPage === 'pause' ? 'PAUSED' : '';
+  const sub = menuPage === 'settings' ? 'Arrow keys or click: left lowers, right raises' : menuPage === 'pause' ? `Round ${run ? run.director.round : 0}` : '';
+  menuBoxes = S9.hud.drawMenu(title, sub, items, menuSel, { big: menuPage === 'main', footer: menuPage === 'main' ? 'Arrow keys and Enter, or the mouse. A prototype: original names, art and sound, all made in code.' : '' });
+}
+// a slow drift through the dark facility behind the menu
+function renderMenuBackdrop(t) {
+  if (!run || !renderer) { clear('#080606'); return; }
+  const cam = run.camera, cs = run.world.cs;
+  const a = t * 0.05;
+  cam.position.set((6.5 + Math.sin(a) * 1.5) * cs, 1.7, (25 + Math.cos(a * 0.7) * 1.5) * cs);
+  cam.rotation.set(-0.05, Math.PI * 0.15 + Math.sin(a * 0.8) * 0.6, 0);
+  run.world.update(1 / 60, t);
+  renderer.autoClear = true; renderer.render(run.scene, cam);
+}
+
+// ---- The figures scene: every enemy kind side by side, named ------------------------------
+let figs = null;
+function buildFigures() {
+  const sc = new THREE.Scene(); sc.background = new THREE.Color(0x0e0c0a);
+  sc.add(new THREE.HemisphereLight(0xc0c8d8, 0x302010, 1.4));
+  const key = new THREE.DirectionalLight(0xffe0c0, 2.2); key.position.set(2, 4, 5); sc.add(key);
+  S9.initMaterials();
+  const kinds = ['shambler', 'runner', 'crawler', 'skitter'], xs = [-3.3, -1.1, 1.1, 3.3], list = [];
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 10), new THREE.MeshStandardMaterial({ map: S9.texture('concrete'), roughness: 0.9 })); floor.rotation.x = -Math.PI / 2; sc.add(floor);
+  seed = 7;
+  kinds.forEach((k, i) => { const z = S9.buildEnemy(k, 0.37 + i * 0.13); z.position.set(xs[i], 0, 0); z.rotation.y = 0.5; sc.add(z); list.push({ k, z }); });
+  const cam = new THREE.PerspectiveCamera(40, W / H, 0.1, 50); cam.position.set(0, 1.6, 8.5); cam.lookAt(0, 0.8, 0);
+  figs = { sc, cam, list, xs };
+}
+function poseFigures(t) { // each in its own stance: the shambler reaching, the runner mid-stride
+  for (const { k, z } of figs.list) {
+    const P = z.userData.parts;
+    if (k === 'shambler') { P.spine.rotation.x = 0.22; P.arms.forEach(a => { a.sh.rotation.x = -1.3; a.el.rotation.x = -0.25; }); P.legs[0].hip.rotation.x = -0.3; P.legs[1].hip.rotation.x = 0.25; }
+    if (k === 'runner') { P.spine.rotation.x = 0.45; P.arms[0].sh.rotation.x = 0.8; P.arms[1].sh.rotation.x = -1; P.arms.forEach(a => { a.el.rotation.x = -1.3; }); P.legs[0].hip.rotation.x = -0.8; P.legs[1].hip.rotation.x = 0.7; P.legs[1].kn.rotation.x = 1.2; P.neck.rotation.x = -0.25; }
+    if (k === 'crawler') { P.pelvis.position.y = 0.22; P.pelvis.rotation.x = Math.PI / 2 - 0.15; P.neck.rotation.x = -1.1; P.arms[0].sh.rotation.x = -2.8; P.arms[1].sh.rotation.x = -2.2; P.arms.forEach(a => { a.el.rotation.x = -0.6; }); }
+  }
+}
+
+// ---- Scenes ----------------------------------------------------------------------------
+const scenes = {
+  figures: {
+    update(dt) { state.t += dt; },
+    draw() {
+      ctx.clearRect(0, 0, W, H);
+      if (!renderer) { clear('#000'); text('WebGL is not available', W / 2, H / 2, 28, '#fff'); return; }
+      if (!figs) buildFigures();
+      poseFigures(state.t);
+      renderer.autoClear = true; figs.cam.aspect = W / H; figs.cam.updateProjectionMatrix(); renderer.render(figs.sc, figs.cam);
+      const xs = figs.xs.map(x => { const v = new THREE.Vector3(x, 0, 0).project(figs.cam); return (v.x * 0.5 + 0.5) * W; });
+      S9.hud.drawFigureNames(['Shambler', 'Runner', 'Crawler', 'Skitter'], xs, H - 70);
+    },
+  },
+  title: {
+    update() { state.t += STEP; menuInput(); },
+    draw() {
+      ctx.clearRect(0, 0, W, H);
+      if (!renderer) { clear('#000'); text('This game needs WebGL, which this browser has turned off.', W / 2, H / 2, 26, '#e8dcc0'); return; }
+      renderMenuBackdrop(state.t);
+      drawMenuPage();
+    },
+  },
+  play: {
+    update(dt) {
+      if (pressed('Escape') || pressed('KeyP')) { scene = 'pause'; menuPage = 'pause'; menuSel = 0; pausedFrom = true; unlockMouse(); return; }
+      state.t += dt;
+      const input = { down, hit, lookX, lookY };
+      lookX = 0; lookY = 0;
+      run.update(dt, input);
+      if (S9.sfx) S9.sfx.updateMusic(Math.min(1, run.director.alive / 14 + (run.director.state === 'active' ? 0.2 : 0)), run.camera.position);
+      syncState();
+      if (run.over && run.overT > 0.01) { finishRun(); scene = 'over'; }
+    },
+    draw() {
+      ctx.clearRect(0, 0, W, H);
+      run.render(ALPHA);
+      S9.hud.drawPlay(run, locked());
+    },
+  },
+  pause: {
+    update() {
+      if (menuPage === 'pause' && (pressed('Escape') || pressed('KeyP'))) { scene = 'play'; lockMouse(); return; }
+      menuInput();
+    },
+    draw() {
+      ctx.clearRect(0, 0, W, H);
+      run.render(ALPHA); S9.hud.drawPlay(run, true);
+      ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(0, 0, W, H);
+      drawMenuPage();
+    },
+  },
+  over: {
+    update(dt) {
+      run.update(dt, { down: new Set(), hit: new Set(), lookX: 0, lookY: 0 });
+      const ready = run.overT > 2;
+      overButtons = [{ label: 'Play again', x: W / 2 - 230, y: 560, w: 210, h: 50, act: () => { reset(); startRun(); } },
+        { label: 'Main menu', x: W / 2 + 20, y: 560, w: 210, h: 50, act: () => { reset(); scene = 'title'; menuPage = 'main'; menuSel = 0; } }];
+      overButtons.forEach(b => { b.hover = mouse.x >= b.x && mouse.x <= b.x + b.w && mouse.y >= b.y && mouse.y <= b.y + b.h; });
+      if (!ready) { mouse.click = false; return; }
+      if (pressed('Enter') || pressed('KeyR')) { overButtons[0].act(); return; }
+      if (pressed('Escape') || pressed('Backspace')) { overButtons[1].act(); return; }
+      if (mouse.click) { const b = overButtons.find(b => b.hover); mouse.click = false; if (b) b.act(); }
+    },
+    draw() {
+      ctx.clearRect(0, 0, W, H);
+      run.render(ALPHA);
+      S9.hud.drawOver(run, overBest, overButtons);
+      if (run.overT > 2) text('Enter: play again   ·   Esc: main menu', W / 2, 650, 16, '#8a8070');
+    },
+  },
+};
+
+// ---- Loop: fixed step, frame time clamped ---------------------------------------------
+function step() {
+  if (pressed('KeyM')) { setMuted(!muted); hit.delete('KeyM'); }
+  scenes[scene].update(STEP); hit.clear();
+}
+let last, acc = 0, ALPHA = 1; // ALPHA: how far the frame is between the last two steps
+function tick() {
+  const now = clock.now();
+  acc += Math.min(now - last, 0.25); last = now; // a stall never fast-forwards the game
+  while (acc >= STEP) { step(); acc -= STEP; }
+  ALPHA = acc / STEP; // draw between steps, so the view never judders
+  drawFrame();
+}
+function drawFrame() {
+  scenes[scene].draw();
+  if (muted) { ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(W - 92, 10, 82, 26); text('Muted', W - 51, 23, 16, '#c8bfa0'); }
+}
+function frame() { tick(); requestAnimationFrame(frame); }
+// A headless browser on a time budget runs timers but almost no animation frames: a timer
+// ticks when no frame has come for 100 ms on a visible page; a hidden tab stays paused.
+function timer() { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
+
+// ---- What a check can read and drive (?manual=1 stops the loop; players never see it) ----
+window.game = {
+  get scene() { return scene; },
+  get state() { return state; },
+  press(code) { hit.add(code); },
+  hold(code, on) { on ? down.add(code) : down.delete(code); },
+  get events() { return events; }, // the loop steps; a check empties it
+  step(n = 1, draw = true, alpha = 1) {
+    for (let i = 0; i < n; i++) step();
+    if (draw) { ALPHA = alpha; drawFrame(); }
+  },
+  get run() { return run; }, // the live run, for debugging in the console
+};
+
+applySettings();
+reset();
+scene = params.get('scene') || 'title';
+if (scene === 'play' && !run) scene = 'title';
+last = clock.now();
+if (params.get('manual') === '1') drawFrame();
+else { requestAnimationFrame(frame); setInterval(timer, 50); }
+</script>
+</body>
+</html>

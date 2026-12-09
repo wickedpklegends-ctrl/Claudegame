@@ -1,0 +1,18 @@
+3D	the game is drawn in real-time 3D with three.js	evidence/play.png
+first-person	the camera is the player's eyes, with the gun and gloved hands in view	evidence/play.png
+zombie survival shooter	endless rounds of zombies to shoot; the run ends when you fall	evidence/play.png
+abandoned military research facility	Site 9: receiving bay, corridors, courtyard, underground lab, power room, records vault	evidence/play.png
+dark, atmospheric	near-black fog, emergency red lamps before the power, a helmet lamp, a vignette	evidence/play.png
+1940s horror aesthetic	two-tone institutional paint, caged bulbs, wooden crates, a cabinet radio, an army truck, period lab tanks, 1944 notes	evidence/play.png
+flickering lights	lights with a flicker value stutter and buzz (js/world.js updateLights)	evidence/play.png
+bloodstains	blood decals on floors from the map, and new splats where zombies fall	evidence/play.png
+fog	exponential fog over the whole facility (js/game.js scene.fog)	evidence/play.png
+broken furniture	toppled chairs and cabinets, a broken desk, a smashed lab tank, a debris barricade	evidence/play.png
+environmental storytelling	five notes to read with E, a scrawled warning, specimen tanks, the radio transmission	evidence/play.png
+original assets, maps, sounds, and branding	every model, texture, sound and name is made in code for this game	evidence/figures.png
+realistic 3D graphics	miss: lighting, fog and materials are physically based, but the figures and props are built from simple solids in code, so they read as stylised rather than realistic
+gritty, dark, cinematic horror atmosphere	grimy painted textures, ACES tone mapping, fog, flickering bulbs, a red damage vignette, stings between rounds	evidence/play.png
+realistic lighting	physically based point lights per room, a spot lamp on the helmet, tone mapping; no shadows (kept off for frame rate)	evidence/play.png
+detailed environments	props in every room: crates, desks, gurneys, tanks, generators, pipes, a truck, a statue, barbed wire, a dead tree	evidence/play.png
+Call of Duty Zombies	taken as a reference for the round-based loop only; nothing of its names, art or UI	evidence/nearest-game.txt
+it to be	not a look word: it is from "I would like it to be a game I can release on steam"; the build keeps every name and asset original so it can ship	evidence/nearest-game.txt

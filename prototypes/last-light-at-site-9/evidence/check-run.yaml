@@ -1,0 +1,195 @@
+# The one-shot's small check (check-run/1).
+# Written by one-shot-check.sh --record: the results are /prototype's reading of
+# evidence/self-check.tsv; never edited by hand.
+kind: check-run/1
+engine: web
+browser: "HeadlessChrome/158.0.0.0"
+time: "2026-12-09 21:54:45"
+checks:
+  - id: boots
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: shot
+    result: pass
+    evidence:
+      - "evidence/play.png"
+  - id: outlines
+    result: pass
+    evidence:
+      - "evidence/figures.png"
+  - id: brief-words
+    result: pass
+    evidence:
+      - "evidence/brief-words.tsv"
+  - id: emoji
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: nearest-game
+    result: pass
+    evidence:
+      - "evidence/nearest-game.txt"
+brief_checklist:
+  - id: L1
+    result: pass
+    evidence: "evidence/play.png"
+    item: "Look: dark, gritty 1940s military facility in real-time 3D: concrete, rust and green-grey paint lit by warm tungsten bulbs that flicker and buzz, cold blue fog in the courtyard, blood smears, overturned desks, crates and lab tanks; zombies are drawn figures in torn uniforms and lab coats with glowing eyes. Signature detail: before power, only emergency red lamps glow; the switch brings the lights up room by room. Every figure drawn, no emoji, no plain circles. *(inferred (strong))*"
+  - id: L2
+    result: pass
+    evidence: "evidence/play.png"
+    item: "References: the classic round-based zombie-survival loop *(you said)* — original names, art, sounds and branding."
+  - id: L3
+    result: pass
+    evidence: "evidence/play.png"
+    item: "View: 3D · Camera: first person"
+  - id: F1
+    result: pass
+    evidence: "js/player.js"
+    item: "Movement and gunplay: sprint, crouch, jump, reload, aim down sights, hip-fire spread, recoil, headshot multiplier, melee, grenades"
+  - id: F2
+    result: pass
+    evidence: "js/zombies.js"
+    item: "Endless rounds scaling zombie count, health and speed; spawns out of sight"
+  - id: F3
+    result: pass
+    evidence: "js/maps/site9.js"
+    item: "Map of 5 areas (start room → corridors → courtyard → underground lab → power room) plus a hidden room; purchasable doors, boarded windows, repair points"
+  - id: F4
+    result: pass
+    evidence: "js/data/weapons.js"
+    item: "7 weapon classes (pistol, SMG, assault rifle, shotgun, sniper, LMG, the Aether Projector energy weapon), each with own stats, sound and reload motion; wall buys and ammo"
+  - id: F5
+    result: pass
+    evidence: "js/game.js"
+    item: "Mystery Crate (950), Reforger upgrade machine (5,000, needs power), 5 perks needing power: Ironhide, Quickhand, Fleetfoot, Hairtrigger, Second Wind"
+  - id: F6
+    result: pass
+    evidence: "js/data/powerups.js"
+    item: "5 power-ups: Resupply, Deadeye, Double Pay, Blackout, Rebuild"
+  - id: F7
+    result: pass
+    evidence: "js/data/enemies.js"
+    item: "4 enemy kinds, each attacking differently: shambler, runner, crawler, mutant skitter; navigation around obstacles, window breaking, hit reactions, headshots, physics-style death falls"
+  - id: F8
+    result: pass
+    evidence: "evidence/play.png"
+    item: "HUD: round bottom-left, points, ammo/reserve, perk icons, crosshair and hit markers, red damage flash with direction, end scoreboard"
+  - id: F9
+    result: not_run
+    mark: not assessed
+    why: "(line 172) Procedural sound is coded (stings, HRTF growls) but headless checks cannot hear it."
+    evidence: "js/audio.js"
+    item: "Procedural audio: positional groans, distinct gun sounds, ambient drone and music, round start/end stings"
+  - id: F10
+    result: pass
+    evidence: "index.html:201"
+    item: "Menu: Play Solo, Co-op (greyed: coming later), Settings, Leaderboard, How to Play"
+  - id: F11
+    result: pass
+    evidence: "js/game.js"
+    item: "Easter egg: 3 hidden items that unlock a secret reward (thin stand-in)"
+  - id: S1
+    result: pass
+    evidence: "js/player.js"
+    item: "weapons and recoil · in the slice"
+  - id: S2
+    result: pass
+    evidence: "js/zombies.js"
+    item: "endless rounds · in the slice"
+  - id: S3
+    result: pass
+    evidence: "js/game.js"
+    item: "points economy and purchases · in the slice"
+  - id: S4
+    result: pass
+    evidence: "js/zombies.js"
+    item: "doors, windows and barricades · in the slice"
+  - id: S5
+    result: pass
+    evidence: "js/game.js"
+    item: "power switch · in the slice"
+  - id: S6
+    result: pass
+    evidence: "js/game.js"
+    item: "random weapon crate · in the slice"
+  - id: S7
+    result: pass
+    evidence: "js/game.js"
+    item: "weapon upgrade machine · in the slice"
+  - id: S8
+    result: pass
+    evidence: "js/game.js"
+    item: "perks · in the slice"
+  - id: S9
+    result: pass
+    evidence: "js/data/powerups.js"
+    item: "power-ups · in the slice"
+  - id: S10
+    result: pass
+    evidence: "js/zombies.js"
+    item: "special mutant rounds · in the slice"
+  - id: S11
+    result: pass
+    evidence: "js/game.js"
+    item: "Easter eggs and secret objectives · thin stand-in *(guessed)*"
+  - id: S12
+    result: pass
+    evidence: "index.html:76"
+    item: "leaderboards · thin stand-in *(guessed)*"
+  - id: M1
+    result: pass
+    evidence: "evidence/play.png"
+    item: "You spawn in the start room in the dark with a pistol, 500 points and \"Round 1\"."
+  - id: M2
+    result: pass
+    evidence: "js/zombies.js"
+    item: "Groans outside; zombies tear boards off the two windows."
+  - id: M3
+    result: pass
+    evidence: "js/game.js"
+    item: "You shoot them: points pop per hit, more for a kill."
+  - id: M4
+    result: pass
+    evidence: "js/game.js"
+    item: "Between zombies, hold E at a window to nail boards back (+10)."
+  - id: M5
+    result: pass
+    evidence: "evidence/play.png"
+    item: "The round ends with a sting, and the glowing price on the door (\"Open — 750\") shows the first thing your points can buy."
+  - id: M6
+    result: not_run
+    mark: not assessed
+    why: "Guessed mark line with no sentence to check."
+    item: "*(guessed)*"
+  - id: C1
+    result: pass
+    evidence: "js/zombies.js"
+    item: "Rounds 1–3 are slow shamblers and easy."
+  - id: C2
+    result: pass
+    evidence: "js/zombies.js"
+    item: "By round 5–6 some run, and the start room can't hold them: you need a better gun and more room to move."
+  - id: C3
+    result: pass
+    evidence: "js/zombies.js"
+    item: "Round 5 and about every fourth round after is a mutant round of fast leaping crawlers."
+  - id: C4
+    result: pass
+    evidence: "js/zombies.js"
+    item: "Health, speed and count keep climbing without a ceiling."
+  - id: C5
+    result: pass
+    evidence: "js/player.js"
+    item: "Health regenerates after a short pause out of harm, but a swarm downs you fast; going down ends the run unless you bought self-revive."
+  - id: C6
+    result: not_run
+    mark: not assessed
+    why: "Guessed mark line with no sentence to check."
+    item: "*(guessed)*"
+measures:
+  - id: step-time
+    value: 4.100
+    unit: ms
+    by: browser
+    detail: "mean 0.100 ms, slowest 4.100 ms, 292 steps"

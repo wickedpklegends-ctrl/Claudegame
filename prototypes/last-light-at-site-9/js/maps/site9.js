@@ -1,0 +1,141 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// Map: Site 9, an abandoned 1940s military research facility.
+// Add a map: copy this file, change the layout, and point S9.MAP at it in index.html.
+// Grid: cells of `cell` metres; x is the column (east), y the row (south). Everything not
+// carved by a room, door, window or ramp is solid wall.
+(function () {
+  const S9 = window.S9 = window.S9 || {};
+  S9.MAPS = S9.MAPS || {};
+  S9.MAPS.site9 = {
+    name: 'Site 9',
+    cell: 2,            // metres a cell
+    size: [41, 36],     // columns, rows
+    ceiling: 3.8,       // metres above each room's floor
+    labDepth: -3.2,     // floor height underground
+    playerStart: [6.5, 26.5, 0], // cell x, cell y, facing (radians; 0 faces north)
+    // rooms: [x, y, w, h] in cells. floor: height in metres. outdoor: no ceiling, open sky.
+    // tex: floor and wall textures (js/world.js makeTextures). firstOpen: open at the start.
+    rooms: [
+      { id: 'start', name: 'Receiving Bay', rects: [[3, 22, 8, 8]], floor: 0, tex: 'tile', wall: 'paint', firstOpen: true },
+      { id: 'west', name: 'West Corridor', rects: [[5, 12, 2, 9], [7, 12, 6, 2]], floor: 0, tex: 'concrete', wall: 'paint' },
+      { id: 'yard', name: 'Courtyard', rects: [[14, 3, 18, 11]], floor: 0, tex: 'dirt', wall: 'brick', outdoor: true },
+      { id: 'stair', name: 'Stairwell', rects: [[12, 25, 4, 2]], floor: 0, tex: 'concrete', wall: 'concrete' },
+      { id: 'lab', name: 'Underground Laboratory', rects: [[16, 19, 12, 12]], floor: -3.2, tex: 'labtile', wall: 'tile' },
+      { id: 'hall', name: 'Generator Hall', rects: [[29, 15, 2, 4]], floor: 0, tex: 'concrete', wall: 'concrete' },
+      { id: 'power', name: 'Power Room', rects: [[29, 19, 8, 8]], floor: -3.2, tex: 'metal', wall: 'concrete' },
+      { id: 'vault', name: 'Records Vault', rects: [[16, 32, 6, 3]], floor: -3.2, tex: 'concrete', wall: 'paint', hidden: true },
+    ],
+    // ramps: the floor height slides from `from` to `to` along the axis across the rect
+    ramps: [
+      { room: 'stair', rect: [12, 25, 4, 2], axis: 'x', from: 0, to: -3.2 },
+      { room: 'hall', rect: [29, 15, 2, 4], axis: 'y', from: 0, to: -3.2 },
+    ],
+    // doors: bought with points; open both rooms it joins. cells: the cells it fills.
+    doors: [
+      { id: 'd1', cells: [[5, 21], [6, 21]], cost: 750, joins: ['start', 'west'], label: 'Clear the debris' },
+      { id: 'd2', cells: [[13, 12], [13, 13]], cost: 1000, joins: ['west', 'yard'], label: 'Open the yard gate' },
+      { id: 'd3', cells: [[11, 25], [11, 26]], cost: 1250, joins: ['start', 'stair'], label: 'Open the stairwell' },
+      { id: 'd4', cells: [[29, 14], [30, 14]], cost: 1000, joins: ['yard', 'hall'], label: 'Open the generator hall' },
+      { id: 'd5', cells: [[28, 22], [28, 23]], cost: 1250, joins: ['lab', 'power'], label: 'Open the blast door' },
+    ],
+    // the hidden wall: a cracked panel; E breaks it open for free
+    hidden: { id: 'h1', cells: [[18, 31], [19, 31]], joins: ['lab', 'vault'] },
+    // windows: boarded; zombies climb through from the alcove cells behind them
+    windows: [
+      { room: 'start', cell: [2, 25], alcove: [[1, 25], [0, 25]] },
+      { room: 'start', cell: [7, 30], alcove: [[7, 31], [7, 32]] },
+      { room: 'start', cell: [9, 21], alcove: [[9, 20], [9, 19]] },
+      { room: 'west', cell: [4, 15], alcove: [[3, 15], [2, 15]] },
+      { room: 'west', cell: [10, 11], alcove: [[10, 10], [10, 9]] },
+      { room: 'yard', cell: [19, 2], alcove: [[19, 1], [19, 0]] },
+      { room: 'yard', cell: [27, 2], alcove: [[27, 1], [27, 0]] },
+      { room: 'yard', cell: [32, 8], alcove: [[33, 8], [34, 8]] },
+      { room: 'lab', cell: [15, 21], alcove: [[14, 21], [13, 21]] },
+      { room: 'lab', cell: [23, 18], alcove: [[23, 17], [23, 16]] },
+      { room: 'power', cell: [37, 23], alcove: [[38, 23], [39, 23]] },
+    ],
+    // ground spawns: zombies claw up out of the dirt or a floor vent, in that room
+    groundSpawns: [
+      { room: 'yard', cell: [16, 5] }, { room: 'yard', cell: [30, 12] }, { room: 'yard', cell: [24, 4] },
+      { room: 'lab', cell: [26, 29] }, { room: 'lab', cell: [17, 20] },
+      { room: 'power', cell: [35, 25] }, { room: 'west', cell: [6, 13] },
+    ],
+    // shop and story objects. at: cell; face: which way the front looks (n, s, e, w)
+    objects: [
+      { type: 'wallbuy', weapon: 'kessler', at: [3, 23], face: 'e' },
+      { type: 'wallbuy', weapon: 'thresher', at: [6, 18], face: 'w' },
+      { type: 'wallbuy', weapon: 'vanguard', at: [14, 11], face: 'e' },
+      { type: 'grenades', at: [12, 12], face: 's', cost: 250 },
+      { type: 'crate', at: [22, 3], face: 's', spot: 0 },
+      { type: 'crate', at: [26, 30], face: 'n', spot: 1 },
+      { type: 'crate', at: [36, 21], face: 'w', spot: 2 },
+      { type: 'reforger', at: [22, 19], face: 's' },
+      { type: 'perk', perk: 'secondwind', at: [10, 28], face: 'w' },
+      { type: 'perk', perk: 'fleetfoot', at: [5, 17], face: 'e' },
+      { type: 'perk', perk: 'ironhide', at: [31, 4], face: 'w' },
+      { type: 'perk', perk: 'quickhand', at: [16, 28], face: 'e' },
+      { type: 'perk', perk: 'hairtrigger', at: [36, 26], face: 'n' },
+      { type: 'power', at: [32, 26], face: 'n' },
+      { type: 'radio', at: [3, 28], face: 'e' },
+      { type: 'reel', at: [15, 12], n: 1 },
+      { type: 'reel', at: [36, 19], n: 2 },
+      { type: 'reel', at: [21, 34], n: 3 },
+      { type: 'note', at: [8, 22], face: 's', title: 'Shipping manifest, 14 Oct 1944',
+        text: 'Forty-one crates of "agricultural serum" signed in. Dr. Hale insists they go straight down to the lab. Nobody is to open them. Two of the crates were warm.' },
+      { type: 'note', at: [6, 12], face: 's', title: 'Scrawled on the wall',
+        text: 'THEY COME BACK WHEN THE LIGHTS GO. KEEP THE GENERATOR RUNNING. DO NOT LET THEM HEAR YOU.' },
+      { type: 'note', at: [27, 30], face: 'w', title: 'Lab journal, Dr. E. Hale',
+        text: 'Subject 12 walked again after forty minutes without a pulse. The aether field holds them together. Too much and they change shape. I have ordered the skittering ones sealed below.' },
+      { type: 'note', at: [33, 19], face: 's', title: 'Maintenance tag',
+        text: 'Main breaker tripped. Throw the lever to restore the lights, the reforging press and the tonic machines. God help whoever is still down here.' },
+      { type: 'note', at: [20, 32], face: 's', title: 'Unsent letter',
+        text: 'Three reels of the last transmission are hidden in this facility. Play them on the radio in the receiving bay and whoever is listening will know what Hale did. There is something for you in the radio cabinet.' },
+    ],
+    // lights: cell, height above floor, colour, strength, range. emergency: on before the power.
+    lights: [
+      { at: [6.5, 25.5], h: 3.3, colour: 0xffb366, power: 40, range: 16, always: true, flicker: 0.25 },
+      { at: [6, 16], h: 3.3, colour: 0xffb060, power: 18, range: 12 },
+      { at: [10, 12.5], h: 3.3, colour: 0xff3020, power: 9, range: 9, emergency: true },
+      { at: [18, 7], h: 4.5, colour: 0x9fb8ff, power: 14, range: 22, always: true },
+      { at: [27, 9], h: 4.5, colour: 0xffc070, power: 30, range: 20 },
+      { at: [13.5, 25.5], h: 3.2, colour: 0xff3020, power: 8, range: 9, emergency: true },
+      { at: [19, 23], h: 3.4, colour: 0xd8f0ff, power: 26, range: 16, flicker: 0.6 },
+      { at: [24.5, 27], h: 3.4, colour: 0xd8f0ff, power: 26, range: 16 },
+      { at: [22, 25], h: 3.3, colour: 0xff3020, power: 9, range: 12, emergency: true },
+      { at: [30, 16.5], h: 3.2, colour: 0xffa050, power: 12, range: 10 },
+      { at: [33, 22.5], h: 3.4, colour: 0xffb060, power: 32, range: 16, flicker: 0.3 },
+      { at: [33, 25], h: 3.3, colour: 0xff3020, power: 10, range: 10, emergency: true },
+      { at: [19, 33], h: 2.8, colour: 0x7fff9a, power: 10, range: 9, always: true, flicker: 0.4 },
+    ],
+    // props: furniture and set dressing. solid: blocks the cell. rot: quarter turns.
+    props: [
+      // receiving bay
+      { kind: 'crates', at: [4, 22.6], solid: true }, { kind: 'desk', at: [8.3, 23.3], rot: 1, broken: true },
+      { kind: 'chair', at: [9, 24.2], rot: 2, toppled: true }, { kind: 'barrel', at: [9.6, 29.4] },
+      { kind: 'sandbags', at: [4.4, 27], rot: 1 }, { kind: 'shelf', at: [10.6, 26.5], rot: 3 },
+      // west corridor
+      { kind: 'cabinet', at: [5.4, 19.4], toppled: true }, { kind: 'barrel', at: [12.5, 13.6] },
+      { kind: 'chair', at: [8.5, 13.5], rot: 1, toppled: true },
+      // courtyard
+      { kind: 'plinth', at: [22.5, 8.5], solid: true }, { kind: 'tree', at: [17, 10] }, { kind: 'tree', at: [28.5, 5] },
+      { kind: 'truck', at: [25.5, 11.5], solid: true }, { kind: 'sandbags', at: [19, 12.8] },
+      { kind: 'lamppost', at: [18, 7] }, { kind: 'lamppost', at: [27, 9] }, { kind: 'bench', at: [15.5, 12.4] },
+      { kind: 'crates', at: [31.5, 12.5], solid: true }, { kind: 'wire', at: [21, 3.4] }, { kind: 'wire', at: [26, 3.4] },
+      // lab
+      { kind: 'tank', at: [19, 27], solid: true }, { kind: 'tank', at: [25, 23], solid: true, broken: true },
+      { kind: 'gurney', at: [21.5, 24.5], rot: 1 }, { kind: 'gurney', at: [24, 28.6], toppled: true },
+      { kind: 'desk', at: [26.6, 20.4], rot: 3 }, { kind: 'cabinet', at: [27.5, 25.5] }, { kind: 'cabinet', at: [16.5, 22.2] },
+      { kind: 'console', at: [20.5, 19.5], rot: 0 },
+      // power room
+      { kind: 'generator', at: [31, 21.5], solid: true }, { kind: 'generator', at: [34, 24], solid: true },
+      { kind: 'barrel', at: [36.3, 19.6] }, { kind: 'pipes', at: [32.5, 19.3] },
+      // vault
+      { kind: 'shelf', at: [16.5, 33.5], rot: 1 }, { kind: 'shelf', at: [21.5, 33.5], rot: 3 }, { kind: 'desk', at: [19, 33.8] },
+    ],
+    // blood: decals on floors (f) and walls (w), at cells; size in metres
+    blood: [
+      [5, 24, 'f', 1.6], [9, 28, 'f', 1.2], [6, 15, 'f', 2], [11, 13, 'f', 1.4], [20, 10, 'f', 2.2], [29, 6, 'f', 1.5],
+      [18, 22, 'f', 2.4], [25, 26, 'f', 1.8], [22, 29, 'f', 1.3], [33, 23, 'f', 2], [19, 33, 'f', 1.4],
+    ],
+  };
+})();

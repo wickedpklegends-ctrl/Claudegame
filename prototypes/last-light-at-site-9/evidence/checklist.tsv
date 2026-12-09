@@ -1,0 +1,38 @@
+L1	pass	evidence/play.png	Dark concrete/painted walls, boarded debris, blood on floor, drawn 3D figures (evidence/figures.png); emergency red lights before power (js/maps/site9.js:94), room-by-room power-up (js/world.js:322), flicker (js/world.js:318). Courtyard fog in code only, not in a shot.
+L2	pass	evidence/play.png	Round-based loop, original names (Site 9, Warden P-9, Reforger), own drawn HUD; no CoD names or art.
+L3	pass	evidence/play.png	First-person 3D view with viewmodel gun.
+F1	pass	js/player.js	(line 2) Sprint/crouch/jump/reload/ADS/spread/recoil/melee/grenades in js/player.js; headshot multiplier js/zombies.js:225. Run log shows a headshot kill scoring 100.
+F2	pass	js/zombies.js	(line 290) hpFor/countFor scale without cap; spawns chosen out of sight (js/zombies.js:309). Only round 1 observed in a run.
+F3	pass	js/maps/site9.js	(line 16) Start, corridors, yard, lab, power room, hidden vault; 5 priced doors (js/maps/site9.js:33); boarded windows torn in the idle run; repair via hold E (js/game.js:45).
+F4	pass	js/data/weapons.js	(line 54) 7 weapons with own stats, sound kind and reload; wall buys in js/maps/site9.js. Only the pistol seen in a shot.
+F5	pass	js/game.js	(line 79) Crate (950) js/game.js:79, Reforger (5000, needs power) js/game.js:88, 5 perks needing power js/game.js:125. Not exercised in a run.
+F6	pass	js/data/powerups.js	(line 7) 5 power-ups defined and applied in js/game.js. Not exercised in a run.
+F7	pass	js/data/enemies.js	(line 15) 4 kinds drawn (evidence/figures.png), flow-field nav js/world.js:447, window tearing seen in idle run, tip-over deaths js/zombies.js:113.
+F8	pass	evidence/play.png	Round bottom-left, points, ammo/reserve, grenades, crosshair; hit marker js/hud.js:93; damage flash and scoreboard seen in idle-death run.
+F9	not_assessed	js/audio.js	(line 172) Procedural sound is coded (stings, HRTF growls) but headless checks cannot hear it.
+F10	pass	index.html:201	Menu with Play Solo, greyed Co-op, Settings, Leaderboard, How to Play; title shot taken earlier.
+F11	pass	js/game.js	(line 140) 3 reels plus radio unlock the Seraph Aether and 2500 points. Not exercised in a run.
+S1	pass	js/player.js	(line 22) Weapons, ADS, recoil climb; shooting killed a zombie in the run.
+S2	pass	js/zombies.js	(line 293) startRound runs endlessly; round 1 started in runs.
+S3	pass	js/game.js	(line 174) Points from hits/kills/repairs, spend on doors/guns/perks; +110 seen in run.
+S4	pass	js/zombies.js	(line 102) Doors open with points, windows torn and repaired.
+S5	pass	js/game.js	(line 131) Power switch turns on lights room by room and enables perks/Reforger.
+S6	pass	js/game.js	(line 79) Crate spins, offers, moves after uses.
+S7	pass	js/game.js	(line 88) Reforger upgrades held gun with stat boosts.
+S8	pass	js/game.js	(line 125) 5 perks bought at machines.
+S9	pass	js/data/powerups.js	(line 7) Drops on kills, timed effects.
+S10	pass	js/zombies.js	(line 288) Mutant skitter round from round 5 every 4th.
+S11	pass	js/game.js	(line 140) Thin stand-in: reels + radio secret.
+S12	pass	index.html:76	Thin stand-in: local top-10 leaderboard in localStorage.
+M1	pass	evidence/play.png	Start room, pistol, 500 points, round 1 shown; lights still dark (red emergency).
+M2	pass	js/zombies.js	(line 21) Growls positional; idle run showed zombies tearing boards and reaching the player.
+M3	pass	js/game.js	(line 174) Shot run earned 110 points: per hit plus headshot kill.
+M4	pass	js/game.js	(line 45) Hold E at a window rebuilds a board, +10 points.
+M5	pass	evidence/play.png	Glowing door sign "Clear the debris 750 pts" in view; round-end sting js/game.js:544.
+M6	not_assessed	-	Guessed mark line with no sentence to check.
+C1	pass	js/zombies.js	(line 304) Runners only from runner_round 4; rounds 1-3 shamblers at 1.25 m/s.
+C2	pass	js/zombies.js	(line 304) Runner share ramps from round 4; HP climbs per round. Not played to round 5-6.
+C3	pass	js/zombies.js	(line 288) mutant_first 5, mutant_every 4.
+C4	pass	js/zombies.js	(line 290) hpFor and countFor grow without ceiling; max alive cap only limits concurrency.
+C5	pass	js/player.js	(line 94) Regen after pause; going down ends the run unless Second Wind (js/player.js:99); idle run ended in game over at 21 s.
+C6	not_assessed	-	Guessed mark line with no sentence to check.
