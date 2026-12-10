@@ -287,7 +287,24 @@
       this.game = game; this.zombies = []; this.round = 0; this.state = 'break'; this.breakT = 3;
       this.toSpawn = 0; this.spawnT = 0; this.killed = 0; this.mutantNext = tune.mutant_first;
     }
-    hpFor(r) { return r <= 9 ? tune.hp_base + tune.hp_per_round * (r - 1) : (tune.hp_base + tune.hp_per_round * 8) * Math.pow(tune.hp_mult_late, r - 9); }
+    /**
+     * Zombie health on round r. Rounds 1-9 grow by hp_per_round. From round 10 health follows the gun
+     * a player can afford: the Vanguard's body damage at the tier expected that round (eased between
+     * the tierN_round values) × hp_shots, never below round 9's; past tier3_round it grows by hp_mult_late.
+     */
+    hpFor(r) {
+      const early = tune.hp_base + tune.hp_per_round * (Math.min(r, 9) - 1);
+      if (r <= 9) return early;
+      const pts = [[9, 0], [tune.tier1_round, 1], [tune.tier2_round, 2], [tune.tier3_round, 3]];
+      const dmg = t => S9.weaponStats('vanguard', t).dmg;
+      let ref = dmg(3);
+      for (let i = 1; i < pts.length; i++) {
+        const [r0, t0] = pts[i - 1], [r1, t1] = pts[i];
+        if (r <= r1) { const k = (r - r0) / Math.max(1, r1 - r0); ref = dmg(t0) * Math.pow(dmg(t1) / dmg(t0), k); break; }
+      }
+      const late = Math.pow(tune.hp_mult_late, Math.max(0, r - tune.tier3_round));
+      return Math.max(early, ref * tune.hp_shots) * late;
+    }
     countFor(r) { const n = r - 1; return Math.floor(tune.zombies_base + tune.zombies_per_round * n + tune.zombies_sq * n * n); }
     get alive() { let n = 0; for (const z of this.zombies) if (!z.dead) n++; return n; }
     startRound() {

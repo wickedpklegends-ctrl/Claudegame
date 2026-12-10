@@ -41,7 +41,13 @@ window.CONFIG = {
   max_alive: { value: 24, min: 4, max: 60, step: 1 },                // concurrent cap
   hp_base: { value: 150, min: 10, max: 2000, step: 10 },             // round 1 zombie health
   hp_per_round: { value: 75, min: 0, max: 1000, step: 10 },         // added each round to 9
-  hp_mult_late: { value: 1.055, min: 1, max: 1.5, step: 0.01 },        // multiplied each round after 9
+  hp_mult_late: { value: 1.03, min: 1, max: 1.5, step: 0.005 },       // multiplied each round after tier3_round
+  // From round 10, zombie health follows the Reforger tier a player can afford by then: health =
+  // the reference gun's (Vanguard) body damage at that tier × hp_shots. Tiers are reached gradually.
+  hp_shots: { value: 6, min: 2, max: 30, step: 0.5 },                 // body shots of the expected gun
+  tier1_round: { value: 13, min: 10, max: 60, step: 1 },              // round a tier I gun is affordable
+  tier2_round: { value: 19, min: 11, max: 70, step: 1 },              // round a tier II gun is affordable
+  tier3_round: { value: 26, min: 12, max: 80, step: 1 },              // round a tier III gun is affordable
   spawn_gap_start: { value: 2.2, min: 0.2, max: 6, step: 0.1 },      // s between spawns, round 1
   spawn_gap_min: { value: 0.35, min: 0.1, max: 3, step: 0.05 },
   runner_round: { value: 6, min: 1, max: 30, step: 1 },              // first round with runners

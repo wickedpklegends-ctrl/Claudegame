@@ -1,3 +1,4 @@
 iteration 1	Reforger gets 3 tiers per weapon (5000/12500/25000) with tier colours; first mutant round eased (skitter speed 7.2 to 6.0, damage 30 to 20, count 12 to 9 on round 5)	errors: none	evidence/iteration-1-play.png
 iteration 2	Round 50 reachable: late health growth 1.1 to 1.055 per round, count growth 0.14 to 0.06, late speed bonus 0.04 to 0.02, zombies capped at 6.2 m/s (below sprint 6.8), skitters at 9	errors: none	evidence/iteration-2-play.png
 iteration 3	Easier: player health 100 to 150 (3 hits), runners from round 6 at 5% rising 2% a round to 30% max (was round 4, 12% rising 16% to 92%), health per round 100 to 75, swipe gap 1.1 to 1.4 s, regen delay 3.5 to 3 s	errors: none	evidence/iteration-3-play.png
+iteration 4	Zombie health from round 10 follows the affordable Reforger tier: Vanguard body damage at the expected tier x 6 (tier I by round 13, II by 19, III by 26), then +3% a round	errors: none	evidence/iteration-4-play.png
