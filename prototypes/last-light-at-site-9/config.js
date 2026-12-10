@@ -37,18 +37,20 @@ window.CONFIG = {
   round_break: { value: 9, min: 2, max: 30, step: 1 },               // s between rounds
   zombies_base: { value: 6, min: 1, max: 50, step: 1 },              // round 1 count
   zombies_per_round: { value: 3, min: 0, max: 20, step: 0.5 },       // linear growth
-  zombies_sq: { value: 0.14, min: 0, max: 2, step: 0.01 },           // quadratic growth
+  zombies_sq: { value: 0.06, min: 0, max: 2, step: 0.01 },           // quadratic growth
   max_alive: { value: 24, min: 4, max: 60, step: 1 },                // concurrent cap
   hp_base: { value: 150, min: 10, max: 2000, step: 10 },             // round 1 zombie health
   hp_per_round: { value: 100, min: 0, max: 1000, step: 10 },         // added each round to 9
-  hp_mult_late: { value: 1.1, min: 1, max: 1.5, step: 0.01 },        // multiplied each round after 9
+  hp_mult_late: { value: 1.055, min: 1, max: 1.5, step: 0.01 },        // multiplied each round after 9
   spawn_gap_start: { value: 2.2, min: 0.2, max: 6, step: 0.1 },      // s between spawns, round 1
   spawn_gap_min: { value: 0.35, min: 0.1, max: 3, step: 0.05 },
   runner_round: { value: 4, min: 1, max: 30, step: 1 },              // first round with runners
   runner_ramp: { value: 0.16, min: 0.01, max: 1, step: 0.01 },       // runner share added per round
   shamble_speed: { value: 1.25, min: 0.3, max: 4, step: 0.05 },      // m/s
   runner_speed: { value: 4.4, min: 1, max: 9, step: 0.1 },           // m/s (player sprint outruns)
-  speed_late_bonus: { value: 0.04, min: 0, max: 0.3, step: 0.01 },   // speed x per round after 10
+  speed_late_bonus: { value: 0.02, min: 0, max: 0.3, step: 0.01 },   // speed x per round after 10
+  zombie_speed_cap: { value: 6.2, min: 2, max: 12, step: 0.1 },      // m/s: late zombies stay below sprint
+  skitter_speed_cap: { value: 9, min: 2, max: 14, step: 0.1 },      // m/s: late skitters' top speed
   crawler_speed: { value: 0.9, min: 0.2, max: 4, step: 0.05 },
   zombie_damage: { value: 50, min: 5, max: 200, step: 5 },           // per swipe
   zombie_attack_gap: { value: 1.1, min: 0.3, max: 3, step: 0.1 },    // s between swipes

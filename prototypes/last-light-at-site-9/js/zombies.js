@@ -31,7 +31,7 @@
       const r = this.game.director.round;
       const late = 1 + Math.max(0, r - 10) * tune.speed_late_bonus;
       const base = this.kind === 'runner' ? tune.runner_speed : this.kind === 'crawler' ? tune.crawler_speed : this.kind === 'skitter' ? tune.skitter_speed : tune.shamble_speed;
-      return Math.min(base * late * this.speedMul, this.kind === 'skitter' ? 11 : 7.5);
+      return Math.min(base * late * this.speedMul, this.kind === 'skitter' ? tune.skitter_speed_cap : tune.zombie_speed_cap);
     }
     // ---- Thinking and moving -----------------------------------------------------------------
     update(dt) {

@@ -98,6 +98,7 @@ The overall goal is to capture the addictive feeling of classic round-based zomb
 
 Change: I would like it to be a game I can release on steam.
 After play: it works, I played it but I found that round 5 was almost impossible, I did not get through the whole map because of this, is there a "pack a punch machine" if not I would like you to add one, I also want it to have 3 different tiers of upgrade for each weapon, level 1 "packapunch" would be 5000 point with level 2 being 12500 and level 3 being 25000 that way people can get to higher rounds if they want, each level upgrade must make the gun significantly strong to slightly match the pace of the zombies.
+After play: I accept the changes from before but also while doing those, make it so round 50 is achievable
 
 **Pitch:** Hold out in an abandoned 1940s research facility against endless rounds of the dead, starting with a pistol and 500 points and buying, gambling and upgrading your way to an arsenal before the horde swallows you. *(inferred (strong))*
 
