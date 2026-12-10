@@ -11,8 +11,8 @@ window.CONFIG = {
 
   // ---- Player (metres, seconds) ----
   start_points: { value: 500, min: 0, max: 50000, step: 50 },        // points at round 1
-  player_health: { value: 100, min: 10, max: 500, step: 10 },        // without Ironhide
-  regen_delay: { value: 3.5, min: 0.5, max: 10, step: 0.5 },         // s out of harm before health returns
+  player_health: { value: 150, min: 10, max: 500, step: 10 },        // without Ironhide: 3 zombie hits
+  regen_delay: { value: 3, min: 0.5, max: 10, step: 0.5 },         // s out of harm before health returns
   regen_rate: { value: 60, min: 5, max: 300, step: 5 },              // health per s once regenerating
   walk_speed: { value: 4.4, min: 1, max: 10, step: 0.1 },            // m/s
   sprint_speed: { value: 6.8, min: 2, max: 14, step: 0.1 },          // m/s
@@ -40,12 +40,14 @@ window.CONFIG = {
   zombies_sq: { value: 0.06, min: 0, max: 2, step: 0.01 },           // quadratic growth
   max_alive: { value: 24, min: 4, max: 60, step: 1 },                // concurrent cap
   hp_base: { value: 150, min: 10, max: 2000, step: 10 },             // round 1 zombie health
-  hp_per_round: { value: 100, min: 0, max: 1000, step: 10 },         // added each round to 9
+  hp_per_round: { value: 75, min: 0, max: 1000, step: 10 },         // added each round to 9
   hp_mult_late: { value: 1.055, min: 1, max: 1.5, step: 0.01 },        // multiplied each round after 9
   spawn_gap_start: { value: 2.2, min: 0.2, max: 6, step: 0.1 },      // s between spawns, round 1
   spawn_gap_min: { value: 0.35, min: 0.1, max: 3, step: 0.05 },
-  runner_round: { value: 4, min: 1, max: 30, step: 1 },              // first round with runners
-  runner_ramp: { value: 0.16, min: 0.01, max: 1, step: 0.01 },       // runner share added per round
+  runner_round: { value: 6, min: 1, max: 30, step: 1 },              // first round with runners
+  runner_ramp: { value: 0.02, min: 0, max: 1, step: 0.01 },         // runner share added per round
+  runner_share_start: { value: 0.05, min: 0, max: 1, step: 0.01 },  // runner share on the first runner round
+  runner_share_max: { value: 0.3, min: 0, max: 1, step: 0.01 },     // never more runners than this share
   shamble_speed: { value: 1.25, min: 0.3, max: 4, step: 0.05 },      // m/s
   runner_speed: { value: 4.4, min: 1, max: 9, step: 0.1 },           // m/s (player sprint outruns)
   speed_late_bonus: { value: 0.02, min: 0, max: 0.3, step: 0.01 },   // speed x per round after 10
@@ -53,7 +55,7 @@ window.CONFIG = {
   skitter_speed_cap: { value: 9, min: 2, max: 14, step: 0.1 },      // m/s: late skitters' top speed
   crawler_speed: { value: 0.9, min: 0.2, max: 4, step: 0.05 },
   zombie_damage: { value: 50, min: 5, max: 200, step: 5 },           // per swipe
-  zombie_attack_gap: { value: 1.1, min: 0.3, max: 3, step: 0.1 },    // s between swipes
+  zombie_attack_gap: { value: 1.4, min: 0.3, max: 3, step: 0.1 },    // s between swipes
   board_tear_time: { value: 1.4, min: 0.2, max: 5, step: 0.1 },      // s per board torn off
   board_fix_time: { value: 0.55, min: 0.1, max: 3, step: 0.05 },     // s per board nailed back
   boards_per_window: { value: 6, min: 1, max: 10, step: 1 },

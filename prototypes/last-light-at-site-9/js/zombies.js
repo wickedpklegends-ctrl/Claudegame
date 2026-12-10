@@ -302,7 +302,7 @@
     pickKind() {
       if (this.mutant) return 'skitter';
       const r = this.round; if (r < tune.runner_round) return 'shambler';
-      const share = Math.min(0.92, 0.12 + (r - tune.runner_round) * tune.runner_ramp);
+      const share = Math.min(tune.runner_share_max, tune.runner_share_start + (r - tune.runner_round) * tune.runner_ramp);
       return rng() < share ? 'runner' : 'shambler';
     }
     // spawn points the player can't see, in rooms they can reach, not too near and not too far

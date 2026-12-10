@@ -99,6 +99,7 @@ The overall goal is to capture the addictive feeling of classic round-based zomb
 Change: I would like it to be a game I can release on steam.
 After play: it works, I played it but I found that round 5 was almost impossible, I did not get through the whole map because of this, is there a "pack a punch machine" if not I would like you to add one, I also want it to have 3 different tiers of upgrade for each weapon, level 1 "packapunch" would be 5000 point with level 2 being 12500 and level 3 being 25000 that way people can get to higher rounds if they want, each level upgrade must make the gun significantly strong to slightly match the pace of the zombies.
 After play: I accept the changes from before but also while doing those, make it so round 50 is achievable
+After play: ok it's still too hard, and make the default health for a player 3 hits before going down, make there be way less runners
 
 **Pitch:** Hold out in an abandoned 1940s research facility against endless rounds of the dead, starting with a pistol and 500 points and buying, gambling and upgrading your way to an arsenal before the horde swallows you. *(inferred (strong))*
 
@@ -121,7 +122,7 @@ After play: I accept the changes from before but also while doing those, make it
 You spawn in the start room in the dark with a pistol, 500 points and "Round 1". Groans outside; zombies tear boards off the two windows. You shoot them: points pop per hit, more for a kill. Between zombies, hold E at a window to nail boards back (+10). The round ends with a sting, and the glowing price on the door ("Open — 750") shows the first thing your points can buy. *(guessed)*
 
 ## Challenge
-Rounds 1–3 are slow shamblers and easy. By round 5–6 some run, and the start room can't hold them: you need a better gun and more room to move. Round 5 and about every fourth round after is a mutant round of fast leaping crawlers. Health, speed and count keep climbing without a ceiling. Health regenerates after a short pause out of harm, but a swarm downs you fast; going down ends the run unless you bought self-revive. *(guessed)*
+Rounds 1–3 are slow shamblers and easy. From round 6 a few run (never more than about a third), and the start room can't hold them: you need a better gun and more room to move. Round 5 and about every fourth round after is a mutant round of fast leaping crawlers. Health, speed and count keep climbing without a ceiling. Health regenerates after a short pause out of harm, but a swarm downs you fast; going down ends the run unless you bought self-revive. *(guessed)*
 
 ## Core loop
 - Shoot and knife zombies, repair windows → earn points
