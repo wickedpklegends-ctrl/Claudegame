@@ -113,7 +113,7 @@
     const magLow = w.mag <= Math.ceil(s.mag * 0.2);
     shadowTxt(String(w.mag), ax - 110, ay, 52, magLow ? '#e04030' : '#e8dcc0', 'right', SERIF, 'bold');
     shadowTxt('/ ' + w.reserve, ax - 100, ay + 6, 28, '#a89c80', 'left', SERIF);
-    shadowTxt(s.name, ax, ay - 46, 22, s.upgraded ? '#c890ff' : '#c8bfa0', 'right', SERIF, 'italic');
+    shadowTxt(s.name, ax, ay - 46, 22, s.upgraded ? S9.TIER_COLOUR[s.tier] : '#c8bfa0', 'right', SERIF, 'italic');
     for (let i = 0; i < tune.grenades_max; i++) grenadeIcon(ax - 8 - i * 22, ay - 82, i < P.grenades);
     if (P.weapons.length > 1) { const o = P.weapons[(P.cur + 1) % 2]; shadowTxt(S9.weaponStats(o.id, o.upgraded).name + '  ' + o.mag + '/' + o.reserve, ax, ay - 112, 15, '#7a7060', 'right'); }
     if (w.mag === 0 && w.reserve === 0) shadowTxt('NO AMMO', W / 2, H / 2 + 60, 20, '#e04030', 'center', SERIF, 'bold');
@@ -216,7 +216,7 @@
     lines.forEach(([k, v], i) => { txt(k, 90, 215 + i * 27, 18, '#e0a060', 'left', SERIF, 'bold'); txt(v, 270, 215 + i * 27, 18, '#c8bfa0', 'left'); });
     const tips = ['You start with a pistol and 500 points. Every hit pays 10; a kill pays more; a headshot or a knife kill pays most.',
       'Doors open new rooms, wall guns and machines. The power switch is deep below: it wakes the perk machines and the Reforger.',
-      'The Mystery Crate (950) gives a random gun. The Reforger (5000) remakes the gun in your hands into something far deadlier.',
+      'The Mystery Crate (950) gives a random gun. The Reforger remakes the gun in your hands, three times over: tier I (5000), II (12500), III (25000).',
       'Zombies tear the boards off windows. Hold E to nail them back for points. Every few rounds, something worse comes.',
       'Glowing drops: Resupply, Deadeye, Double Pay, Blackout, Rebuild. And three reels of film are hidden somewhere...'];
     let y = 230; tips.forEach(t => { wrap(t, 470, 17).forEach(l => { txt(l, 730, y, 17, '#a89c80', 'left', SERIF, 'italic'); y += 24; }); y += 12; });

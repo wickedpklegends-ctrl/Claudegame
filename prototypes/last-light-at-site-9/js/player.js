@@ -235,7 +235,7 @@
       if (this.flashMesh.visible) {
         gun.updateMatrixWorld(true); const mp = new THREE.Vector3(); u.muzzle.getWorldPosition(mp);
         this.flashMesh.position.copy(mp); this.flashMesh.rotation.z = rng() * 6; this.flashMesh.scale.setScalar(s.model === 'shotgun' || s.model === 'sniper' ? 1.8 : 1);
-        this.flashMesh.material.color.set(s.model === 'energy' ? 0x60e0ff : s.upgraded ? 0xd080ff : 0xffd090);
+        this.flashMesh.material.color.set(s.model === 'energy' ? 0x60e0ff : s.upgraded ? S9.TIER_HEX[s.tier] : 0xffd090);
       }
     }
     // ---- The camera ------------------------------------------------------------------------------

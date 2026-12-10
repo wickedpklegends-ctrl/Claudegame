@@ -85,11 +85,11 @@
             list.push({ kind: 'wallbuy', pos: front(obj, 0.9), r: 2.0, prompt: () => {
               const own = this.player.weapons.find(x => x.id === o.weapon);
               if (!own) return `Press E to buy ${wd.name}  [${wd.cost}]`;
-              return `Press E for ${wd.name} ammo  [${own.upgraded ? tune.reforged_ammo_cost : Math.round(wd.cost / 2)}]`;
+              return `Press E for ${wd.name} ammo  [${own.upgraded ? tune.reforged_ammo_cost * S9.tierOf(own.upgraded) : Math.round(wd.cost / 2)}]`;
             }, use: () => {
               const own = this.player.weapons.find(x => x.id === o.weapon);
               if (!own) { if (this.spend(wd.cost)) { this.player.giveWeapon(o.weapon, false); this.events.push({ kind: 'buy', weapon: o.weapon }); } }
-              else if (this.spend(own.upgraded ? tune.reforged_ammo_cost : Math.round(wd.cost / 2))) this.player.refill(own);
+              else if (this.spend(own.upgraded ? tune.reforged_ammo_cost * S9.tierOf(own.upgraded) : Math.round(wd.cost / 2))) this.player.refill(own);
             } });
             break;
           }
@@ -252,25 +252,29 @@
       const R = this.reforger, w = this.player.weapon;
       if (!this.power) return 'The Reforger: needs power';
       if (R.state === 'working') return null;
-      if (R.state === 'ready') return `Press E to take the ${S9.weaponStats(R.weapon.id, true).name}`;
-      if (w.upgraded) return 'This weapon is already reforged';
+      if (R.state === 'ready') return `Press E to take the ${S9.weaponStats(R.weapon.id, R.tier).name}`;
+      const tier = S9.tierOf(w.upgraded);
+      if (tier >= 3) return 'This weapon is fully reforged (tier III)';
       if (this.player.weapons.length < 2) return 'The Reforger takes your gun: carry a second one first';
-      return `Press E to reforge the ${S9.WEAPONS[w.id].name}  [${tune.reforge_cost}]`;
+      return `Press E to reforge the ${S9.weaponStats(w.id, tier).name} to tier ${['I', 'II', 'III'][tier]}  [${this.reforgeCost(tier + 1)}]`;
     }
+    /** Price of reforging a gun up to `tier` (1-3), from config.js. */
+    reforgeCost(tier) { return [0, tune.reforge_cost, tune.reforge2_cost, tune.reforge3_cost][tier]; }
     useReforger() {
       const R = this.reforger, P = this.player;
       if (!this.power) return;
       if (R.state === 'idle') {
-        if (P.weapon.upgraded || P.weapons.length < 2) return;
-        if (!this.spend(tune.reforge_cost)) return;
-        R.weapon = P.weapons.splice(P.cur, 1)[0]; P.cur = 0; P.reload = null; P.switchT = 0.5; P.buildVM();
+        const tier = S9.tierOf(P.weapon.upgraded);
+        if (tier >= 3 || P.weapons.length < 2) return;
+        if (!this.spend(this.reforgeCost(tier + 1))) return;
+        R.weapon = P.weapons.splice(P.cur, 1)[0]; R.tier = tier + 1; P.cur = 0; P.reload = null; P.switchT = 0.5; P.buildVM();
         R.state = 'working'; R.t = 0; this.sfx && this.sfx.forge(R.obj.position);
-        R.display = S9.buildDisplayGun(R.weapon.id, false); R.display.scale.setScalar(1.5);
+        R.display = S9.buildDisplayGun(R.weapon.id, S9.tierOf(R.weapon.upgraded)); R.display.scale.setScalar(1.5);
         R.display.position.set(R.obj.position.x, R.obj.position.y + 0.75, R.obj.position.z); R.display.rotation.y = R.obj.rotation.y + Math.PI / 2; this.scene.add(R.display);
         this.events.push({ kind: 'reforge', weapon: R.weapon.id });
       } else if (R.state === 'ready') {
-        P.giveWeapon(R.weapon.id, true); this.scene.remove(R.display); R.display = null; R.state = 'idle'; R.weapon = null;
-        this.announce('REFORGED', '#c080ff', 1.6);
+        P.giveWeapon(R.weapon.id, R.tier); this.scene.remove(R.display); R.display = null; R.state = 'idle'; R.weapon = null;
+        this.announce('REFORGED  ' + ['', 'I', 'II', 'III'][R.tier], S9.TIER_COLOUR[R.tier], 1.6);
       }
     }
     updateReforger(dt) {
@@ -281,10 +285,10 @@
       if (R.state === 'working') {
         R.t += dt; u.press.position.y = 1.9 - Math.abs(Math.sin(R.t * Math.PI / 0.7)) * 1.1;
         if (R.t > 1.5 && R.display && !R.display.userData.done) { // the gun comes out changed
-          this.scene.remove(R.display); R.display = S9.buildDisplayGun(R.weapon.id, true); R.display.scale.setScalar(1.5); R.display.userData.done = true;
+          this.scene.remove(R.display); R.display = S9.buildDisplayGun(R.weapon.id, R.tier); R.display.scale.setScalar(1.5); R.display.userData.done = true;
           R.display.position.set(R.obj.position.x, R.obj.position.y + 0.75, R.obj.position.z); R.display.rotation.y = R.obj.rotation.y + Math.PI / 2; this.scene.add(R.display);
         }
-        if (R.t > 3.6) { R.state = 'ready'; R.t = 0; u.press.position.y = 1.9; this.fx.sparkBurst(V(R.obj.position.x, R.obj.position.y + 1, R.obj.position.z), 30, 0xc080ff); }
+        if (R.t > 3.6) { R.state = 'ready'; R.t = 0; u.press.position.y = 1.9; this.fx.sparkBurst(V(R.obj.position.x, R.obj.position.y + 1, R.obj.position.z), 30 + 20 * R.tier, S9.TIER_HEX[R.tier]); }
       } else if (R.state === 'ready') {
         R.t += dt; if (R.display) R.display.position.y = R.obj.position.y + 0.75 + Math.sin(this.time * 3) * 0.05;
         if (R.t > 14) { this.announce('THE REFORGER KEPT YOUR GUN', '#d05040'); this.scene.remove(R.display); R.display = null; R.state = 'idle'; R.weapon = null; }
@@ -366,7 +370,7 @@
         const hits = this.rayZombies(origin, d, maxD);
         const end = hits.length ? hits[0].point : wall ? wall.point : origin.clone().addScaledVector(d, s.range);
         if (s.chain) { // the Aether Projector: a bolt that arcs from one to the next
-          this.fx.arc(muzzle, end, s.upgraded ? 0xd080ff : 0x80e8ff);
+          this.fx.arc(muzzle, end, s.upgraded ? S9.TIER_HEX[s.tier] : 0x80e8ff);
           if (hits.length) {
             const struck = [hits[0].z]; let last = hits[0];
             const r0 = this.damageZombie(hits[0].z, s.dmg, hits[0].zone, d, s); anyHit = true; anyKill = anyKill || r0.killed;
@@ -374,7 +378,7 @@
               let next = null, nd = s.chainRange;
               for (const z of this.director.zombies) { if (z.dead || struck.includes(z)) continue; const dd = z.pos.distanceTo(last.z.pos); if (dd < nd) { nd = dd; next = z; } }
               if (!next) break;
-              const a = last.z.headPos(), b = next.headPos(); this.fx.arc(a, b, s.upgraded ? 0xd080ff : 0x80e8ff);
+              const a = last.z.headPos(), b = next.headPos(); this.fx.arc(a, b, s.upgraded ? S9.TIER_HEX[s.tier] : 0x80e8ff);
               const r = this.damageZombie(next, s.dmg, 'body', b.clone().sub(a).normalize(), s); anyKill = anyKill || r.killed;
               struck.push(next); last = { z: next };
             }

@@ -59,9 +59,28 @@
       up: { name: 'Aether "Seraph"', dmg: 4000, mag: 24, reserve: 144, rpm: 220, chain: 8, chainRange: 10 },
     },
   };
-  // Stats of a weapon in hand: the base, with its Reforger upgrade merged when upgraded.
+  S9.TIER_MARK = ['', '', ' II', ' III'];
+  S9.TIER_HEX = [0xffd090, 0xc070ff, 0xffa030, 0xff3040];        // glow of each Reforger tier
+  S9.TIER_COLOUR = ['#c8bfa0', '#c890ff', '#ffb040', '#ff5060'];  // its HUD colour
+  /** Reforger tier of a weapon slot's `upgraded` field: 0 none, 1-3 (true reads as 1). */
+  S9.tierOf = function (upgraded) { return upgraded === true ? 1 : Math.max(0, Math.min(3, upgraded | 0)); };
+  /**
+   * Stats of a weapon in hand. Tier 1 merges the weapon's `up` block; tiers 2 and 3 scale tier 1's
+   * damage, ammo, fire rate and reload by the tierN_* values in config.js and add one pierce each.
+   */
   S9.weaponStats = function (id, upgraded) {
-    const base = S9.WEAPONS[id];
-    return upgraded ? Object.assign({}, base, base.up, { upgraded: true }) : Object.assign({}, base, { upgraded: false });
+    const base = S9.WEAPONS[id], tier = S9.tierOf(upgraded);
+    if (!tier) return Object.assign({}, base, { upgraded: 0, tier: 0 });
+    const s = Object.assign({}, base, base.up, { upgraded: tier, tier });
+    if (tier >= 2) {
+      const dm = tier === 2 ? tune.tier2_dmg : tune.tier3_dmg, am = tier === 2 ? tune.tier2_ammo : tune.tier3_ammo;
+      const fm = tier === 2 ? tune.tier2_fire : tune.tier3_fire;
+      s.dmg = Math.round(s.dmg * dm); s.mag = Math.round(s.mag * am); s.reserve = Math.round(s.reserve * am);
+      s.rpm = Math.round(s.rpm * fm); s.reload = s.reload * Math.pow(tune.tier_reload, tier - 1);
+      s.pierce = (s.pierce || 1) + (tier - 1); s.recoil = s.recoil * 0.85;
+      if (s.chain) s.chain += 2 * (tier - 1);
+      s.name = s.name + S9.TIER_MARK[tier];
+    }
+    return s;
   };
 })();

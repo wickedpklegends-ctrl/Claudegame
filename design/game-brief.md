@@ -97,6 +97,7 @@ Build the game using modular code so additional maps, weapons, enemies, perks, a
 The overall goal is to capture the addictive feeling of classic round-based zombie survival, where players start with almost nothing and gradually become more powerful while fighting increasingly overwhelming hordes of zombies.
 
 Change: I would like it to be a game I can release on steam.
+After play: it works, I played it but I found that round 5 was almost impossible, I did not get through the whole map because of this, is there a "pack a punch machine" if not I would like you to add one, I also want it to have 3 different tiers of upgrade for each weapon, level 1 "packapunch" would be 5000 point with level 2 being 12500 and level 3 being 25000 that way people can get to higher rounds if they want, each level upgrade must make the gun significantly strong to slightly match the pace of the zombies.
 
 **Pitch:** Hold out in an abandoned 1940s research facility against endless rounds of the dead, starting with a pistol and 500 points and buying, gambling and upgrading your way to an arsenal before the horde swallows you. *(inferred (strong))*
 
@@ -137,7 +138,7 @@ Rounds 1–3 are slow shamblers and easy. By round 5–6 some run, and the start
 - [x] Endless rounds scaling zombie count, health and speed; spawns out of sight
 - [x] Map of 5 areas (start room → corridors → courtyard → underground lab → power room) plus a hidden room; purchasable doors, boarded windows, repair points
 - [x] 7 weapon classes (pistol, SMG, assault rifle, shotgun, sniper, LMG, the Aether Projector energy weapon), each with own stats, sound and reload motion; wall buys and ammo
-- [x] Mystery Crate (950), Reforger upgrade machine (5,000, needs power), 5 perks needing power: Ironhide, Quickhand, Fleetfoot, Hairtrigger, Second Wind
+- [x] Mystery Crate (950), Reforger upgrade machine with 3 tiers per weapon (I 5,000 · II 12,500 · III 25,000, needs power; each tier far stronger), 5 perks needing power: Ironhide, Quickhand, Fleetfoot, Hairtrigger, Second Wind
 - [x] 5 power-ups: Resupply, Deadeye, Double Pay, Blackout, Rebuild
 - [x] 4 enemy kinds, each attacking differently: shambler, runner, crawler, mutant skitter; navigation around obstacles, window breaking, hit reactions, headshots, physics-style death falls
 - [x] HUD: round bottom-left, points, ammo/reserve, perk icons, crosshair and hit markers, red damage flash with direction, end scoreboard

@@ -40,11 +40,17 @@
     sleeve: lam({ color: 0x5d5c40 }), glove: lam({ color: 0x5a412a }),
     energy: std({ color: 0x103040, emissive: 0x40d8ff, emissiveIntensity: 2.2, transparent: true, opacity: 0.85 }),
     reforged: null, reforgedGlow: std({ color: 0x220a30, emissive: 0xb050ff, emissiveIntensity: 2.4 }),
+    reforgedT: [], reforgedGlowT: [],
     paper: null, dark: lam({ color: 0x151515 }),
   };
   S9.initMaterials = function () { // after textures can be made
     M.wood.map = S9.texture('wood'); M.wood.needsUpdate = true;
     M.reforged = std({ map: S9.texture('reforged'), emissiveMap: S9.texture('reforged'), emissive: 0xffffff, emissiveIntensity: 0.7, roughness: 0.4, metalness: 0.6 });
+    // Tier I violet, II amber, III crimson: the same reforged metal, its glow tinted per tier
+    for (let t = 1; t <= 3; t++) {
+      M.reforgedT[t] = std({ map: S9.texture('reforged'), emissiveMap: S9.texture('reforged'), color: t === 1 ? 0xffffff : S9.TIER_HEX[t], emissive: S9.TIER_HEX[t], emissiveIntensity: 0.6 + 0.25 * t, roughness: 0.4, metalness: 0.6 });
+      M.reforgedGlowT[t] = std({ color: 0x220a30, emissive: S9.TIER_HEX[t], emissiveIntensity: 2.2 + 0.6 * t });
+    }
     M.paper = std({ map: S9.texture('paper'), roughness: 1 });
   };
 
@@ -151,7 +157,8 @@
   // ---- Guns in the hands -----------------------------------------------------------------
   // Returns a group in view space with userData { muzzle, mag, slide, sight, adsY, kind }.
   S9.buildViewGun = function (model, upgraded) {
-    const steel = upgraded ? M.reforged : M.steel, wood = upgraded ? M.reforged : M.wood, glow = upgraded ? M.reforgedGlow : M.energy;
+    const tier = S9.tierOf(upgraded);
+    const steel = tier ? M.reforgedT[tier] : M.steel, wood = tier ? M.reforgedT[tier] : M.wood, glow = tier ? M.reforgedGlowT[tier] : M.energy;
     const g = new THREE.Group(), u = g.userData;
     let mag, slide, muzzleZ, sightY = 0.045, len;
     const hands = (gripZ, foreZ, foreY = -0.03) => { // a gloved right hand on the grip, left on the fore-end
@@ -237,7 +244,7 @@
     u.mag = mag; u.slide = slide; u.magHome = mag.position.clone(); u.slideHome = slide.position.clone();
     u.muzzle = at(new THREE.Object3D(), 0, 0.02, muzzleZ); g.add(u.muzzle);
     u.sightY = sightY; u.len = len; u.model = model;
-    if (upgraded) { const aura = at(sph(0.02, M.reforgedGlow, 6), 0, 0.02, muzzleZ + 0.02); g.add(aura); }
+    if (tier) { const aura = at(sph(0.014 + 0.008 * tier, M.reforgedGlowT[tier], 6), 0, 0.02, muzzleZ + 0.02); g.add(aura); }
     return g;
   };
   function steelLight() { return M.steelLight; }
@@ -335,7 +342,7 @@
     const bed = at(box(1.1, 0.12, 0.75, glow), 0, 0.56, 0); g.add(bed);
     const gauge = at(cyl(0.16, 0.16, 0.05, std({ color: 0xd8d0b0 }), 14), 0.6, 1.2, 0.58); gauge.rotation.x = Math.PI / 2; g.add(gauge);
     const needle = at(box(0.01, 0.12, 0.01, M.blood), 0.6, 1.25, 0.61); g.add(needle);
-    const sign = std({ map: S9.labelTexture(['THE REFORGER', '5000 pts'], { bg: '#140c18', colour: '#c080ff' }), emissive: 0xffffff, emissiveIntensity: 0 });
+    const sign = std({ map: S9.labelTexture(['THE REFORGER', 'I ' + tune.reforge_cost + '  II ' + tune.reforge2_cost + '  III ' + tune.reforge3_cost], { bg: '#140c18', colour: '#c080ff' }), emissive: 0xffffff, emissiveIntensity: 0 });
     sign.emissiveMap = sign.map; g.add(at(box(1.4, 0.36, 0.03, sign), 0, 2.6, 0.52));
     u.press = press; u.glow = glow; u.needle = needle; u.sign = sign;
     return g;

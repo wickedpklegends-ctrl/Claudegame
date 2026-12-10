@@ -294,7 +294,7 @@
       const g = this.game;
       this.round++; this.mutant = this.round === this.mutantNext;
       if (this.mutant) this.mutantNext += tune.mutant_every + (rng() < 0.5 ? 1 : 0);
-      this.toSpawn = this.mutant ? Math.min(30, 5 + this.round * 1.5) | 0 : this.countFor(this.round);
+      this.toSpawn = this.mutant ? Math.min(30, tune.mutant_count_base + this.round * tune.mutant_count_per_round) | 0 : this.countFor(this.round);
       this.roundTotal = this.toSpawn; this.state = 'active'; this.spawnT = this.mutant ? 3.5 : 1.5;
       g.onRoundStart(this.round, this.mutant);
     }

@@ -58,12 +58,23 @@ window.CONFIG = {
   crawler_chance: { value: 0.35, min: 0, max: 1, step: 0.05 },       // leg-wrecked zombie keeps crawling
   mutant_first: { value: 5, min: 2, max: 30, step: 1 },              // first mutant round
   mutant_every: { value: 4, min: 2, max: 10, step: 1 },              // rounds between them (+0..1)
-  skitter_speed: { value: 7.2, min: 2, max: 12, step: 0.1 },
-  skitter_damage: { value: 30, min: 5, max: 100, step: 5 },
+  mutant_count_base: { value: 3, min: 1, max: 30, step: 1 },          // skitters in a mutant round: base
+  mutant_count_per_round: { value: 1.2, min: 0, max: 5, step: 0.1 },  // + this × round (max 30)
+  skitter_speed: { value: 6.0, min: 2, max: 12, step: 0.1 },
+  skitter_damage: { value: 20, min: 5, max: 100, step: 5 },
 
   // ---- Shop ----
   crate_cost: { value: 950, min: 0, max: 5000, step: 50 },
-  reforge_cost: { value: 5000, min: 0, max: 20000, step: 250 },
+  reforge_cost: { value: 5000, min: 0, max: 20000, step: 250 },     // Reforger tier I
+  reforge2_cost: { value: 12500, min: 0, max: 50000, step: 250 },   // tier II
+  reforge3_cost: { value: 25000, min: 0, max: 100000, step: 500 },  // tier III
+  tier2_dmg: { value: 2.5, min: 1, max: 10, step: 0.1 },            // tier II damage × tier I
+  tier3_dmg: { value: 6, min: 1, max: 20, step: 0.1 },              // tier III damage × tier I
+  tier2_ammo: { value: 1.5, min: 1, max: 4, step: 0.1 },            // tier II mag and reserve × tier I
+  tier3_ammo: { value: 2, min: 1, max: 4, step: 0.1 },              // tier III mag and reserve × tier I
+  tier2_fire: { value: 1.15, min: 1, max: 2, step: 0.05 },          // tier II fire rate × tier I
+  tier3_fire: { value: 1.3, min: 1, max: 2, step: 0.05 },           // tier III fire rate × tier I
+  tier_reload: { value: 0.85, min: 0.3, max: 1, step: 0.05 },       // reload time × this per tier past I
   reforged_ammo_cost: { value: 2500, min: 0, max: 10000, step: 250 },
   crate_moves_after: { value: 6, min: 2, max: 30, step: 1 },         // average uses before it moves
   grenades_start: { value: 2, min: 0, max: 8, step: 1 },
