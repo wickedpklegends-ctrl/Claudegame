@@ -144,9 +144,9 @@
       // receiving bay
       { kind: 'crates', at: [4, 22.6], solid: true }, { kind: 'desk', at: [8.3, 23.3], rot: 1, broken: true },
       { kind: 'chair', at: [9, 24.2], rot: 2, toppled: true }, { kind: 'barrel', at: [9.6, 29.4] },
-      { kind: 'sandbags', at: [4.4, 27], rot: 1 }, { kind: 'shelf', at: [10.6, 26.5], rot: 3 },
+      { kind: 'sandbags', at: [4.4, 27], rot: 1 }, { kind: 'shelf', at: [8.5, 29.7], rot: 2 },
       // west corridor
-      { kind: 'cabinet', at: [5.4, 19.4], toppled: true }, { kind: 'barrel', at: [12.5, 13.6] },
+      { kind: 'cabinet', at: [5.4, 19.4], toppled: true }, { kind: 'barrel', at: [7.5, 12.4] },
       { kind: 'chair', at: [8.5, 13.5], rot: 1, toppled: true },
       // courtyard
       { kind: 'plinth', at: [22.5, 8.5], solid: true }, { kind: 'tree', at: [17, 10] }, { kind: 'tree', at: [28.5, 5] },
@@ -163,13 +163,13 @@
       { kind: 'barrel', at: [36.3, 19.6] }, { kind: 'pipes', at: [32.5, 19.3] },
       // vault
       // loading passage, motor pool and barracks
-      { kind: 'crates', at: [5.4, 35.5] }, { kind: 'barrel', at: [4.4, 31.6] },
+      { kind: 'crates', at: [5.4, 35.5] }, { kind: 'barrel', at: [4.4, 32.4] },
       { kind: 'truck', at: [9.5, 41.5], solid: true }, { kind: 'truck', at: [17.5, 44.5], solid: true }, { kind: 'truck', at: [22.5, 39.5], solid: true },
       { kind: 'crates', at: [5.5, 46.5], solid: true }, { kind: 'crates', at: [24.5, 49.5], solid: true }, { kind: 'crates', at: [12.5, 38.5], solid: true },
       { kind: 'sandbags', at: [8, 48.6] }, { kind: 'sandbags', at: [19, 49], rot: 1 }, { kind: 'sandbags', at: [14, 41.2] },
       { kind: 'barrel', at: [3.6, 39.5] }, { kind: 'barrel', at: [25.6, 45.4] }, { kind: 'barrel', at: [11.4, 49.6] },
       { kind: 'lamppost', at: [14, 43] }, { kind: 'lamppost', at: [6, 49] }, { kind: 'tree', at: [4, 37.8] }, { kind: 'tree', at: [25.5, 50] },
-      { kind: 'wire', at: [12, 50.6] }, { kind: 'wire', at: [21, 50.6] }, { kind: 'bench', at: [20.5, 37.5] },
+      { kind: 'wire', at: [12, 50.6] }, { kind: 'wire', at: [16, 50.6] }, { kind: 'bench', at: [20.5, 37.5] },
       { kind: 'desk', at: [30, 41.5], rot: 1 }, { kind: 'chair', at: [31, 42.3], toppled: true }, { kind: 'shelf', at: [36.5, 47.3], rot: 2 },
       { kind: 'cabinet', at: [37.4, 44.5], rot: 3, toppled: true }, { kind: 'crates', at: [29, 47], solid: true }, { kind: 'desk', at: [34.5, 41.2], broken: true },
       { kind: 'chair', at: [33.5, 46], rot: 2 },

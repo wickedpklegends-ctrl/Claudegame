@@ -15,7 +15,7 @@
       const n = this.W * this.H;
       this.type = new Uint8Array(n); this.roomOf = new Int8Array(n).fill(-1);
       this.base = new Float32Array(n); this.rampOf = new Int8Array(n).fill(-1);
-      this.open = new Uint8Array(n); this.propSolid = new Uint8Array(n);
+      this.open = new Uint8Array(n); this.propSolid = new Uint8Array(n); this.blockers = []; this.blockAt = [];
       this.doorAt = new Int8Array(n).fill(-1); this.windowAt = new Int8Array(n).fill(-1);
       this.navDist = new Float32Array(n).fill(Infinity);
       this.rooms = map.rooms.map((r, i) => Object.assign({ index: i, opened: false }, r));
@@ -84,8 +84,9 @@
     outdoor(k) { const r = this.roomOf[k]; return r >= 0 && !!this.rooms[r].outdoor; }
 
     // Can this cell be stood in? who: 'player' or 'zombie'. Bullets use shootable().
-    passable(k, who) {
-      if (this.propSolid[k]) return false;
+    passable(k, who) { return !this.propSolid[k] && this.passableCell(k, who); }
+    // The cell alone, ignoring props (collide() pushes against each prop's own box instead).
+    passableCell(k, who) {
       switch (this.type[k]) {
         case FLOOR: return true;
         case DOOR: case HIDDEN: return !!this.open[k];
@@ -351,8 +352,82 @@
         obj.position.set(x, this.floorAt(x, z), z);
         obj.rotation.y = (p.rot || 0) * Math.PI / 2 + (p.toppled ? 0.4 : 0);
         this.group.add(obj);
-        if (p.solid) this.propSolid[this.idx(Math.floor(p.at[0]), Math.floor(p.at[1]))] = 1;
+        this.addPropBlocker(p, obj, x, z);
       });
+    }
+    /**
+     * Gives a prop a hit box: its footprint at build time (a tree or lamppost only its trunk;
+     * wall pipes none), turned with the prop. Cells whose centre the box covers, widened by a
+     * zombie's radius, are closed to the flow field so zombies path around big props.
+     */
+    addPropBlocker(p, obj, x, z) {
+      if (p.kind === 'pipes') return;
+      let hw, hd, cx = 0, cz = 0;
+      if (p.kind === 'tree') { hw = hd = 0.3; }
+      else if (p.kind === 'lamppost') { hw = hd = 0.15; }
+      else {
+        const rot = obj.rotation.y; obj.rotation.y = 0; obj.updateMatrixWorld(true);
+        const bb = new THREE.Box3().setFromObject(obj); obj.rotation.y = rot; obj.updateMatrixWorld(true);
+        hw = (bb.max.x - bb.min.x) / 2; hd = (bb.max.z - bb.min.z) / 2;
+        cx = (bb.max.x + bb.min.x) / 2 - x; cz = (bb.max.z + bb.min.z) / 2 - z;
+      }
+      const a = obj.rotation.y, c = Math.cos(a), s = Math.sin(a);
+      // three.js turns +x toward -z for a positive y rotation
+      this.addBlocker({ x: x + cx * c + cz * s, z: z - cx * s + cz * c, hw, hd, c, s });
+      const b = this.blockers[this.blockers.length - 1], m = 0.3, cs = this.cs;
+      const ext = Math.hypot(hw, hd) + m, i0 = Math.floor((b.x - ext) / cs), i1 = Math.floor((b.x + ext) / cs);
+      const j0 = Math.floor((b.z - ext) / cs), j1 = Math.floor((b.z + ext) / cs);
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        if (!this.inside(i, j)) continue;
+        if (this.inBlocker(b, (i + 0.5) * cs, (j + 0.5) * cs, m)) this.propSolid[this.idx(i, j)] = 1;
+      }
+    }
+    /**
+     * Adds something solid to stand against: { x, z, hw, hd, c, s } a turned box (c, s: cos and sin
+     * of its turn), or { x, z, r, active } a circle; active() false switches it off for now.
+     */
+    addBlocker(b) {
+      if (b.r == null && b.c == null) { b.c = 1; b.s = 0; }
+      this.blockers.push(b);
+      const cs = this.cs, ext = b.r != null ? b.r : Math.hypot(b.hw, b.hd);
+      for (let j = Math.floor((b.z - ext) / cs) - 1; j <= Math.floor((b.z + ext) / cs) + 1; j++)
+        for (let i = Math.floor((b.x - ext) / cs) - 1; i <= Math.floor((b.x + ext) / cs) + 1; i++) {
+          if (!this.inside(i, j)) continue;
+          const k = this.idx(i, j); (this.blockAt[k] || (this.blockAt[k] = [])).push(b);
+        }
+    }
+    /** Is the point (x, z) within `pad` metres of blocker b? */
+    inBlocker(b, x, z, pad) {
+      if (b.active && !b.active()) return false;
+      const dx = x - b.x, dz = z - b.z;
+      if (b.r != null) return dx * dx + dz * dz < (b.r + pad) * (b.r + pad);
+      const lx = dx * b.c - dz * b.s, lz = dx * b.s + dz * b.c;
+      return Math.abs(lx) < b.hw + pad && Math.abs(lz) < b.hd + pad;
+    }
+    /** Pushes a circle at pos of `radius` out of every blocker near it. */
+    pushOutBlockers(pos, radius) {
+      if (!this.inside(...this.cellOf(pos.x, pos.z))) return;
+      const list = this.blockAt[this.idx(...this.cellOf(pos.x, pos.z))]; if (!list) return;
+      for (const b of list) {
+        if (b.active && !b.active()) continue;
+        const dx = pos.x - b.x, dz = pos.z - b.z;
+        if (b.r != null) {
+          const d = Math.hypot(dx, dz), m = b.r + radius;
+          if (d < m && d > 1e-6) { pos.x = b.x + (dx / d) * m; pos.z = b.z + (dz / d) * m; }
+          continue;
+        }
+        // into the box's own frame, find the nearest point on it, push out along that
+        const lx = dx * b.c - dz * b.s, lz = dx * b.s + dz * b.c;
+        const nx = U.clamp(lx, -b.hw, b.hw), nz = U.clamp(lz, -b.hd, b.hd);
+        let ox = lx - nx, oz = lz - nz; const d2 = ox * ox + oz * oz;
+        if (d2 >= radius * radius) continue;
+        if (d2 < 1e-8) { // centre inside the box: out through the nearest face
+          const ex = b.hw - Math.abs(lx), ez = b.hd - Math.abs(lz);
+          if (ex < ez) { ox = Math.sign(lx) || 1; oz = 0; const px = (Math.sign(lx) || 1) * (b.hw + radius); ox = px - lx; }
+          else { oz = (Math.sign(lz) || 1) * (b.hd + radius) - lz; ox = 0; }
+        } else { const d = Math.sqrt(d2), push = radius - d; ox = ox / d * push; oz = oz / d * push; }
+        pos.x += ox * b.c + oz * b.s; pos.z += -ox * b.s + oz * b.c;
+      }
     }
     buildDecals() {
       const tex = S9.texture('blood');
@@ -374,7 +449,7 @@
         for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
           if (!this.inside(i, j)) continue;
           const k = this.idx(i, j);
-          if (this.passable(k, who) && !(extra && extra(k))) continue;
+          if (this.passableCell(k, who) && !(extra && extra(k))) continue;
           const nx = U.clamp(pos.x, i * cs, (i + 1) * cs), nz = U.clamp(pos.z, j * cs, (j + 1) * cs);
           let dx = pos.x - nx, dz = pos.z - nz; const d2 = dx * dx + dz * dz;
           if (d2 >= radius * radius) continue;
@@ -385,6 +460,7 @@
           }
           const d = Math.sqrt(d2), push = radius - d; pos.x += (dx / d) * push; pos.z += (dz / d) * push;
         }
+        if (pass === 0) this.pushOutBlockers(pos, radius);
       }
     }
 
@@ -439,6 +515,8 @@
       for (let s = 1; s <= n; s++) {
         const x = U.lerp(x0, x1, s / n), z = U.lerp(z0, z1, s / n), [i, j] = this.cellOf(x, z);
         if (!this.passableAt(i, j, who)) return false;
+        const list = this.blockAt[this.idx(i, j)];
+        if (list) for (const b of list) if (this.inBlocker(b, x, z, 0.3)) return false;
       }
       return true;
     }

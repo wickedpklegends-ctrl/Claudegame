@@ -103,21 +103,21 @@
             const obj = place(S9.buildCrate(), o, 0.6);
             const pallet = place(new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.12, 0.95), S9.mats.wood), o, 0.6);
             const c = { obj, pallet, spot: o.spot, state: 'idle', t: 0, display: null, result: null, uses: 0 };
-            this.crates.push(c); this.obstacles.push({ x: obj.position.x, z: obj.position.z, r: 0.85, active: () => obj.visible });
+            this.crates.push(c); this.addObstacle({ x: obj.position.x, z: obj.position.z, r: 0.85, active: () => obj.visible });
             list.push({ kind: 'crate', crate: c, pos: front(obj, 1.0), r: 2.2, prompt: () => this.cratePrompt(c), use: () => this.useCrate(c) });
             break;
           }
           case 'reforger': {
             const obj = place(S9.buildReforger(), o, 0.7);
             this.reforger = { obj, state: 'idle', t: 0, weapon: null, display: null };
-            this.obstacles.push({ x: obj.position.x, z: obj.position.z, r: 1.0 });
+            this.addObstacle({ x: obj.position.x, z: obj.position.z, r: 1.0 });
             list.push({ kind: 'reforger', pos: front(obj, 1.1), r: 2.3, prompt: () => this.reforgerPrompt(), use: () => this.useReforger() });
             break;
           }
           case 'perk': {
             const p = S9.PERKS[o.perk], obj = place(S9.buildPerkMachine(o.perk), o, 0.5);
             this.perkMachines.push({ obj, id: o.perk });
-            this.obstacles.push({ x: obj.position.x, z: obj.position.z, r: 0.7 });
+            this.addObstacle({ x: obj.position.x, z: obj.position.z, r: 0.7 });
             list.push({ kind: 'perk', pos: front(obj, 1.0), r: 2.1, prompt: () => {
               if (!this.power) return `${p.name}: needs power`;
               if (this.player.has(o.perk)) return `You already have ${p.name}`;
@@ -127,13 +127,13 @@
           }
           case 'power': {
             const obj = place(S9.buildPowerSwitch(), o, 0.25); this.powerSwitch = obj;
-            this.obstacles.push({ x: obj.position.x, z: obj.position.z, r: 0.6 });
+            this.addObstacle({ x: obj.position.x, z: obj.position.z, r: 0.6 });
             list.push({ kind: 'power', pos: front(obj, 1.0), r: 2.2, prompt: () => this.power ? null : 'Press E to throw the main power switch', use: () => this.powerOn() });
             break;
           }
           case 'radio': {
             const obj = place(S9.buildRadio(), o, 0.3); this.radio = obj;
-            this.obstacles.push({ x: obj.position.x, z: obj.position.z, r: 0.5 });
+            this.addObstacle({ x: obj.position.x, z: obj.position.z, r: 0.5 });
             list.push({ kind: 'radio', pos: front(obj, 0.9), r: 2.0, prompt: () => {
               if (this.secretDone) return null;
               if (this.reels < 3) return `An old field radio. The reel spindle is empty  (${this.reels}/3 reels)`;
@@ -160,6 +160,8 @@
       this.crateAt = Math.floor(rng() * 2); // the yard or the lab
       this.crates.forEach((c, i) => { c.obj.visible = i === this.crateAt; c.pallet.visible = i !== this.crateAt; });
     }
+    /** A machine or crate: solid to the player here and to everyone through the world's blockers. */
+    addObstacle(o) { this.obstacles.push(o); this.world.addBlocker(o); }
     pushOutObstacles(pos, r) {
       for (const o of this.obstacles) {
         if (o.active && !o.active()) continue;

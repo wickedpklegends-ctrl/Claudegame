@@ -104,6 +104,7 @@ After play: I like those changes, but also the zombies health should relate to w
 After play: its awsome, I feel like now its too easy, try to find a good balance of what it was before then what it is now, like right in the middle
 After play: leave runners at 30%
 After play: I really like the map, could it be possible to expand though, Im thinking keep the current layout but add another door to the main room that leads somewhere large, I want this to be a co op game to play with up to 4 people so I nice big map would be great, not too much bigger but a decent amount
+After play: I accept, make sure all items such as cars and shelves are not placed infront of doors and allow a proper path, also make sure they have hit boxes so players and zombies cannot just walk through them.
 
 **Pitch:** Hold out in an abandoned 1940s research facility against endless rounds of the dead, starting with a pistol and 500 points and buying, gambling and upgrading your way to an arsenal before the horde swallows you. *(inferred (strong))*
 
