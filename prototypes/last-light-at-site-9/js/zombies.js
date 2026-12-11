@@ -88,9 +88,10 @@
       }
 
       // where to go: straight at the player when nothing is in the way, else the flow field
-      const sameArea = !win && dist < 14 && w.walkLine(this.pos.x, this.pos.z, p.pos.x, p.pos.z, 'zombie');
+      const feet = this.pos.y - this.yOff;
+      const sameArea = !win && dist < 14 && w.walkLine(this.pos.x, this.pos.z, p.pos.x, p.pos.z, 'zombie', feet, p.pos.y);
       if (sameArea) want = { x: p.pos.x, z: p.pos.z };
-      else want = w.nextStep(this.pos.x, this.pos.z);
+      else want = w.nextStep(this.pos.x, this.pos.z, feet);
 
       // at a boarded window: stop at the boards and tear them off
       let tearing = false;
@@ -155,8 +156,8 @@
     }
     face(dx, dz, dt, rate) { const t = Math.atan2(dx, dz); this.yaw += U.wrapAngle(t - this.yaw) * Math.min(1, rate * dt); }
     place(dt) {
-      const fl = this.game.world.floorAt(this.pos.x, this.pos.z);
-      this.pos.y = fl + this.yOff;
+      const fl = this.game.world.floorAt(this.pos.x, this.pos.z, this.pos.y - (this.placedOff || 0));
+      this.pos.y = fl + this.yOff; this.placedOff = this.yOff;
       this.obj.position.copy(this.pos); this.obj.rotation.set(0, this.yaw, 0);
     }
     headPos() { return new THREE.Vector3(this.pos.x, this.pos.y + (this.kind === 'crawler' ? 0.4 : this.kind === 'skitter' ? 0.7 : 1.6), this.pos.z); }
@@ -252,12 +253,13 @@
       // the fall: tip over in the direction of the hit, limbs go slack
       const ad = new THREE.Vector3(dir.x, 0, dir.z); if (ad.lengthSq() < 1e-4) ad.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)); ad.normalize();
       const force = src.explosive ? 5 : src.energy ? 3 : (src.force || 1.2);
+      this.floorY = null;
       this.fall = { axis: new THREE.Vector3(ad.z, 0, -ad.x), angle: 0, vel: 1.5 + force * 0.6, dir: ad, slide: force * 0.9, bounced: 0 };
       this.slack = [];
       if (P.arms) [...P.arms.map(a => a.sh), ...P.arms.map(a => a.el), P.neck, ...(P.legs || []).map(l => l.hip), ...(P.legs || []).map(l => l.kn)].forEach(o => this.slack.push({ o, x: U.vr(-1.4, 1.0), z: U.vr(-0.8, 0.8) }));
       if (P.skLegs) P.skLegs.forEach(l => this.slack.push({ o: l.kn, x: 0, z: -l.s * 0.6 }));
       if (P.crawl || this.kind === 'skitter') this.fall.vel = 0;
-      g.fx.splat(this.pos.x + ad.x * 0.8, this.pos.z + ad.z * 0.8, U.vr(0.8, 1.4));
+      g.fx.splat(this.pos.x + ad.x * 0.8, this.pos.z + ad.z * 0.8, U.vr(0.8, 1.4), this.pos.y);
     }
     updateDead(dt) {
       this.deadT += dt;
@@ -272,7 +274,8 @@
       for (const s of this.slack) { s.o.rotation.x = U.damp(s.o.rotation.x, s.x, 6, dt); s.o.rotation.z = U.damp(s.o.rotation.z, s.z, 6, dt); }
       if (this.kind === 'skitter') this.parts.body.position.y = U.damp(this.parts.body.position.y, 0.2, 6, dt);
       if (this.deadT < 0.6 && this.deadT > 0.2 && U.vrand() < 0.2) { const t = this.slack[Math.floor(U.vrand() * this.slack.length)]; if (t) t.o.rotation.x += U.vr(-0.4, 0.4); } // twitch
-      const fl = this.game.world.floorAt(this.pos.x, this.pos.z);
+      const fl = this.game.world.floorAt(this.pos.x, this.pos.z, this.floorY != null ? this.floorY : this.pos.y);
+      if (this.floorY == null) this.floorY = fl;
       const sink = this.deadT > 5 ? (this.deadT - 5) * 0.4 : 0;
       this.pos.y = fl + Math.max(0, this.yOff - this.deadT * 2) - sink;
       this.obj.position.copy(this.pos);

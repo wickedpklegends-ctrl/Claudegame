@@ -452,9 +452,9 @@
         if (!this.world.passableAt(ci, cj, 'zombie') || this.world.shootable(this.world.idx(ci, cj))) { g.vel.x *= -0.45; this.bounce(g); } else g.pos.x = nx;
         if (!this.world.passableAt(di, dj, 'zombie') || this.world.shootable(this.world.idx(di, dj))) { g.vel.z *= -0.45; this.bounce(g); } else g.pos.z = nz;
         g.pos.y += g.vel.y * dt;
-        const fl = this.world.floorAt(g.pos.x, g.pos.z) + 0.05;
+        const fl = this.world.floorAt(g.pos.x, g.pos.z, g.pos.y + 0.3) + 0.05;
         if (g.pos.y < fl) { g.pos.y = fl; if (g.vel.y < -1.5) this.bounce(g); g.vel.y = -g.vel.y * 0.35; g.vel.x *= 0.7; g.vel.z *= 0.7; }
-        const ceil = this.world.floorAt(g.pos.x, g.pos.z) + this.world.map.ceiling - 0.1;
+        const ceil = this.world.floorAt(g.pos.x, g.pos.z, g.pos.y + 0.3) + this.world.map.ceiling - 0.1;
         if (g.pos.y > ceil && !this.world.outdoor(this.world.idx(...this.world.cellOf(g.pos.x, g.pos.z)))) { g.pos.y = ceil; g.vel.y = -Math.abs(g.vel.y) * 0.3; }
         g.mesh.position.copy(g.pos); g.mesh.rotation.x += dt * 8;
         if (g.fuse <= 0) { this.explode(g.pos); this.scene.remove(g.mesh); this.grenades.splice(i, 1); }
@@ -508,7 +508,7 @@
     dropPowerup(id, pos) {
       const P = this.powerups;
       if (!id) { const ids = Object.keys(S9.POWERUPS); id = U.weighted(ids, rng(), k => S9.POWERUPS[k].weight); }
-      const mesh = S9.buildPowerup(id); const y = this.world.floorAt(pos.x, pos.z) + 1.0;
+      const mesh = S9.buildPowerup(id); const y = this.world.floorAt(pos.x, pos.z, pos.y) + 1.0;
       mesh.position.set(pos.x, y, pos.z); this.scene.add(mesh);
       P.list.push({ id, mesh, t: 0, y }); P.droppedThisRound++;
       this.sfx && this.sfx.powerupSpawn(mesh.position);
@@ -561,8 +561,8 @@
       return this.world.lineOfSight(cam.position, point);
     }
     updateNav(force) {
-      const P = this.player, [i, j] = this.world.cellOf(P.pos.x, P.pos.z), key = i + ',' + j;
-      if (force || this.world.navDirty || key !== this.navKey) { this.world.computeNav(P.pos.x, P.pos.z); this.navKey = key; }
+      const P = this.player, key = this.world.nodeOf(P.pos.x, P.pos.z, P.pos.y);
+      if (force || this.world.navDirty || key !== this.navKey) { this.world.computeNav(P.pos.x, P.pos.z, P.pos.y); this.navKey = key; }
     }
 
     // ---- Interacting -----------------------------------------------------------------------------------------

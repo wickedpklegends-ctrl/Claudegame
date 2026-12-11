@@ -26,7 +26,7 @@
         const o = k * 3;
         this.vel[o + 1] -= this.grav[k] * dt;
         this.pos[o] += this.vel[o] * dt; this.pos[o + 1] += this.vel[o + 1] * dt; this.pos[o + 2] += this.vel[o + 2] * dt;
-        const fl = world.floorAt(this.pos[o], this.pos[o + 2]);
+        const fl = world.floorAt(this.pos[o], this.pos[o + 2], this.pos[o + 1] + 0.5);
         if (this.pos[o + 1] < fl + 0.02) { this.pos[o + 1] = fl + 0.02; this.vel[o] *= 0.3; this.vel[o + 1] = 0; this.vel[o + 2] *= 0.3; }
         if (this.life[k] <= 0) this.pos[o + 1] = -999;
       }
@@ -83,10 +83,10 @@
       m.lookAt(point.x + normal.x, point.y + normal.y, point.z + normal.z);
       this.sparkBurst(point, 4); this.dustBurst(point, 2, 0.4);
     }
-    splat(x, z, size) {
+    splat(x, z, size, y) {
       const m = this.splats[this.splatI]; this.splatI = (this.splatI + 1) % this.splats.length;
       m.visible = true; m.scale.setScalar(size); m.rotation.set(-Math.PI / 2, 0, U.vrand() * 6);
-      m.position.set(x, this.world.floorAt(x, z) + 0.03, z);
+      m.position.set(x, this.world.floorAt(x, z, y) + 0.03, z);
     }
     line(points, colour, life, opacity) {
       const l = this.lines[this.lineI]; this.lineI = (this.lineI + 1) % this.lines.length;
@@ -120,7 +120,7 @@
         const g = this.gibs[i]; g.life -= dt; g.vel.y -= 9.8 * dt;
         g.obj.position.addScaledVector(g.vel, dt);
         g.obj.rotation.x += g.spin.x * dt; g.obj.rotation.y += g.spin.y * dt; g.obj.rotation.z += g.spin.z * dt;
-        const fl = this.world.floorAt(g.obj.position.x, g.obj.position.z) + 0.08;
+        const fl = this.world.floorAt(g.obj.position.x, g.obj.position.z, g.obj.position.y + 0.5) + 0.08;
         if (g.obj.position.y < fl) { g.obj.position.y = fl; g.vel.y *= -0.3; g.vel.x *= 0.6; g.vel.z *= 0.6; g.spin.multiplyScalar(0.6); if (Math.abs(g.vel.y) > 1) this.bloodBurst(g.obj.position, { x: 0, z: 0 }, 3); }
         if (g.life < 1) g.obj.position.y -= dt * 0.3;
         if (g.life <= 0) { this.scene.remove(g.obj); this.gibs.splice(i, 1); }

@@ -82,7 +82,7 @@
       this.vel.y -= tune.gravity * dt;
       this.pos.x += this.vel.x * dt; this.pos.z += this.vel.z * dt; this.pos.y += this.vel.y * dt;
       g.world.collide(this.pos, 0.34, 'player'); g.pushOutObstacles(this.pos, 0.34);
-      const fl = g.world.floorAt(this.pos.x, this.pos.z);
+      const fl = g.world.floorAt(this.pos.x, this.pos.z, this.pos.y);
       if (this.pos.y <= fl + (this.onGround ? 0.35 : 0)) { this.pos.y = fl; this.vel.y = Math.max(0, this.vel.y); this.onGround = true; }
       else this.onGround = false;
       const hs = Math.hypot(this.vel.x, this.vel.z);

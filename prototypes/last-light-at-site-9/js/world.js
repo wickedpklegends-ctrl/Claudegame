@@ -19,14 +19,16 @@
       this.base = new Float32Array(n); this.rampOf = new Int8Array(n).fill(-1);
       this.open = new Uint8Array(n); this.propSolid = new Uint8Array(n); this.pit = new Uint8Array(n); this.blockers = []; this.blockAt = [];
       this.doorAt = new Int8Array(n).fill(-1); this.windowAt = new Int8Array(n).fill(-1);
-      this.navDist = new Float32Array(n).fill(Infinity);
+      // decks: a second walkable layer above a cell's own floor (a bridge you can walk over or under)
+      this.N = n; this.deck = new Float32Array(n).fill(NaN); this.deckRoom = new Int8Array(n).fill(-1); this.deckDefs = [];
+      this.navDist = new Float32Array(2 * n).fill(Infinity); // nodes: k is a cell's floor, k + N its deck
       this.rooms = map.rooms.map((r, i) => Object.assign({ index: i, opened: false }, r));
       this.roomIndex = {}; this.rooms.forEach(r => { this.roomIndex[r.id] = r.index; });
       this.carve();
       this.group = new THREE.Group(); scene.add(this.group);
       this.buildGeometry();
       this.buildDoors(); this.buildWindows(); this.buildHidden();
-      this.buildLights(); this.buildProps(); this.buildDecals();
+      this.buildLights(); this.buildProps(); this.buildDeckPosts(); this.buildDecals();
       this.recomputeOpenRooms();
     }
     idx(i, j) { return j * this.W + i; }
@@ -46,6 +48,11 @@
         const [x, y, w, h] = r.rect;
         for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) this.rampOf[this.idx(i, j)] = ri;
         return r;
+      });
+      (m.decks || []).forEach(dk => {
+        const [x, y, w, h] = dk.rect;
+        for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) { const k = this.idx(i, j); this.deck[k] = dk.h; this.deckRoom[k] = this.roomIndex[dk.room]; }
+        this.deckDefs.push(dk);
       });
       this.doors = m.doors.map((d, di) => {
         const room = this.roomIndex[d.joins[0]];
@@ -78,10 +85,38 @@
       const t = r.axis === 'x' ? (x - rx * cs) / (rw * cs) : (z - ry * cs) / (rh * cs);
       return U.lerp(r.from, r.to, U.clamp(t, 0, 1));
     }
-    floorAt(x, z) {
+    /** Has cell k a deck above its floor? */
+    hasDeck(k) { return this.deck[k] === this.deck[k]; }
+    /** Is a body whose feet are at height y on cell k's deck (rather than under it)? */
+    onDeck(k, y) { return y != null && this.hasDeck(k) && y >= this.deck[k] - 0.9; }
+    /** Height of the surface a body at height y stands on in cell k. y omitted: the cell's own floor. */
+    heightAt(k, x, z, y) { return this.onDeck(k, y) ? this.deck[k] : this.heightIn(k, x, z); }
+    floorAt(x, z, y) {
       const [i, j] = this.cellOf(x, z);
       if (!this.inside(i, j)) return 0;
-      return this.heightIn(this.idx(i, j), x, z);
+      return this.heightAt(this.idx(i, j), x, z, y);
+    }
+    // ---- Nodes: a cell's floor (k) or its deck (k + N) -----------------------------------
+    nodeOf(x, z, y) { const [i, j] = this.cellOf(x, z); if (!this.inside(i, j)) return -1; const k = this.idx(i, j); return this.onDeck(k, y) ? k + this.N : k; }
+    nodeH(nd, x, z) { return nd >= this.N ? this.deck[nd - this.N] : this.heightIn(nd, x, z); }
+    nodeStep(a, b) {
+      const W = this.W, cs = this.cs, ka = a % this.N, kb = b % this.N;
+      const mx = ((ka % W) + (kb % W) + 1) * cs / 2, mz = (((ka / W) | 0) + ((kb / W) | 0) + 1) * cs / 2;
+      return Math.abs(this.nodeH(a, mx, mz) - this.nodeH(b, mx, mz)) <= STEP_MAX;
+    }
+    /** The node of cell nk a body on node a can step to, or -1. cellOnly: ignore prop-closed cells. */
+    link(a, nk, who, cellOnly) {
+      if (this.hasDeck(nk) && this.nodeStep(a, nk + this.N)) return nk + this.N;
+      if ((cellOnly ? this.passableCell(nk, who) : this.passable(nk, who)) && this.nodeStep(a, nk)) return nk;
+      return -1;
+    }
+    /** A diagonal step from node a at (i, j): the node reached, or -1, only when both sides are open too. */
+    linkDiag(a, i, j, dx, dy, who) {
+      if (!this.inside(i + dx, j) || !this.inside(i, j + dy) || !this.inside(i + dx, j + dy)) return -1;
+      const na = this.link(a, this.idx(i + dx, j), who), nb = this.link(a, this.idx(i, j + dy), who);
+      if (na < 0 || nb < 0) return -1;
+      const kt = this.idx(i + dx, j + dy), t1 = this.link(na, kt, who), t2 = this.link(nb, kt, who);
+      return t1 >= 0 && t1 === t2 ? t1 : -1;
     }
     outdoor(k) { const r = this.roomOf[k]; return r >= 0 && !!this.rooms[r].outdoor; }
 
@@ -157,12 +192,15 @@
           } else {
             // a floor jump between open cells: a railing on the high side, the face down to the low side
             const na = this.heightIn(nk, a[0], a[1]), nb2 = this.heightIn(nk, b[0], b[1]), diff = (ha + hb - na - nb2) / 2;
-            if (diff > STEP_MAX) {
+            const deckJoin = this.hasDeck(nk) && Math.abs(this.deck[nk] - (ha + hb) / 2) <= STEP_MAX;
+            const underDeck = this.hasDeck(k) && Math.abs(this.deck[k] - (na + nb2) / 2) <= STEP_MAX;
+            const R2 = underDeck ? 0 : RAIL;
+            if (diff > STEP_MAX && !deckJoin) {
               quad('w:metal', [[a[0], ha, a[1]], [b[0], hb, b[1]], [b[0], hb + RAIL, b[1]], [a[0], ha + RAIL, a[1]]], n,
                 [[ua, 0], [ub, 0], [ub, RAIL / 4], [ua, RAIL / 4]]);
             } else if (diff < -STEP_MAX) {
-              quad(this.pit[k] ? key : wallKey(nk), [[a[0], ha, a[1]], [b[0], hb, b[1]], [b[0], nb2 + RAIL, b[1]], [a[0], na + RAIL, a[1]]], n,
-                [[ua, ha / 4], [ub, hb / 4], [ub, (nb2 + RAIL) / 4], [ua, (na + RAIL) / 4]]);
+              quad(this.pit[k] ? key : wallKey(nk), [[a[0], ha, a[1]], [b[0], hb, b[1]], [b[0], nb2 + R2, b[1]], [a[0], na + R2, a[1]]], n,
+                [[ua, ha / 4], [ub, hb / 4], [ub, (nb2 + R2) / 4], [ua, (na + R2) / 4]]);
             }
             if (out && !this.outdoor(nk)) {
               // an indoor neighbour under a roof: fill from its ceiling up to this yard's wall top
@@ -173,6 +211,7 @@
           }
         }
       }
+      this.buildDeckGeometry(quad);
       this.materials = {};
       for (const key in buckets) {
         const b = buckets[key], [kind, name] = key.split(':');
@@ -187,6 +226,51 @@
         const mesh = new THREE.Mesh(g, mat); mesh.name = key;
         this.group.add(mesh);
       }
+    }
+
+    /** Decks: the walking surface, its underside, and an edge and railing (seen from both sides) wherever it does not join a floor. */
+    buildDeckGeometry(quad) {
+      const cs = this.cs, T = 0.3;
+      const quad2 = (key, p, n, uv) => { quad(key, p, n, uv); quad(key, [p[1], p[0], p[3], p[2]], [-n[0], -n[1], -n[2]], [uv[1], uv[0], uv[3], uv[2]]); };
+      for (let j = 0; j < this.H; j++) for (let i = 0; i < this.W; i++) {
+        const k = this.idx(i, j); if (!this.hasDeck(k)) continue;
+        const hd = this.deck[k], room = this.rooms[this.deckRoom[k]];
+        const x0 = i * cs, x1 = x0 + cs, z0 = j * cs, z1 = z0 + cs;
+        quad('f:' + room.tex, [[x0, hd, z0], [x0, hd, z1], [x1, hd, z1], [x1, hd, z0]], [0, 1, 0], [[x0 / 2, z0 / 2], [x0 / 2, z1 / 2], [x1 / 2, z1 / 2], [x1 / 2, z0 / 2]]);
+        quad('w:metal', [[x0, hd - T, z0], [x1, hd - T, z0], [x1, hd - T, z1], [x0, hd - T, z1]], [0, -1, 0], [[x0 / 2, z0 / 2], [x1 / 2, z0 / 2], [x1 / 2, z1 / 2], [x0 / 2, z1 / 2]]);
+        for (const [dx, dy] of DIRS) {
+          const ni = i + dx, nj = j + dy; if (!this.inside(ni, nj)) continue;
+          const nk = this.idx(ni, nj); if (this.type[nk] === SOLID) continue;
+          let a, b;
+          if (dx === 1) { a = [x1, z0]; b = [x1, z1]; } else if (dx === -1) { a = [x0, z1]; b = [x0, z0]; }
+          else if (dy === 1) { a = [x1, z1]; b = [x0, z1]; } else { a = [x0, z0]; b = [x1, z0]; }
+          const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
+          const joins = (this.hasDeck(nk) && Math.abs(this.deck[nk] - hd) <= STEP_MAX) || Math.abs(this.heightIn(nk, mx, mz) - hd) <= STEP_MAX;
+          if (joins) continue;
+          const n = [-dx, 0, -dy], ua = (a[0] + a[1]) / 2, ub = (b[0] + b[1]) / 2;
+          quad2('w:metal', [[a[0], hd - T, a[1]], [b[0], hd - T, b[1]], [b[0], hd + RAIL, b[1]], [a[0], hd + RAIL, a[1]]], n,
+            [[ua, 0], [ub, 0], [ub, (RAIL + T) / 4], [ua, (RAIL + T) / 4]]);
+        }
+      }
+    }
+    /** Posts holding a deck up: thin pillars at its railed edges, solid only to bodies under it. */
+    buildDeckPosts() {
+      const cs = this.cs, mat = new THREE.MeshStandardMaterial({ map: S9.texture('metal'), roughness: 0.6, metalness: 0.5 });
+      this.deckDefs.forEach(dk => {
+        if (!dk.posts) return;
+        const [x, y, w, h] = dk.rect, every = dk.posts;
+        for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) {
+          if (((i - x) + (j - y)) % every !== Math.floor(every / 2)) continue;
+          const k = this.idx(i, j);
+          for (const [dx, dy] of DIRS) {
+            const nk = this.idx(i + dx, j + dy); if (this.type[nk] === SOLID || this.hasDeck(nk)) continue;
+            const px = (i + 0.5 + dx * 0.44) * cs, pz = (j + 0.5 + dy * 0.44) * cs, base = this.heightIn(nk, px, pz), top = dk.h - 0.3;
+            if (top - base < 1.5) continue;
+            const m = new THREE.Mesh(new THREE.BoxGeometry(0.18, top - base, 0.18), mat); m.position.set(px, base + (top - base) / 2, pz); this.group.add(m);
+            this.addBlocker({ x: px, z: pz, r: 0.12, skipAbove: dk.h - 0.9 });
+          }
+        }
+      });
     }
 
     // ---- Doors --------------------------------------------------------------------------
@@ -304,16 +388,16 @@
     recomputeOpenRooms() {
       const [si, sj] = this.map.playerStart;
       const start = this.idx(Math.floor(si), Math.floor(sj));
-      const seen = new Uint8Array(this.W * this.H), q = [start]; seen[start] = 1;
+      const N = this.N, seen = new Uint8Array(2 * N), q = [start]; seen[start] = 1;
       this.rooms.forEach(r => { r.reachable = false; });
       while (q.length) {
-        const k = q.pop(), i = k % this.W, j = (k / this.W) | 0;
-        if (this.roomOf[k] >= 0 && this.type[k] !== ALCOVE && this.type[k] !== WINDOW) this.rooms[this.roomOf[k]].reachable = true;
+        const a = q.pop(), k = a % N, i = k % this.W, j = (k / this.W) | 0;
+        if (a >= N) this.rooms[this.deckRoom[k]].reachable = true;
+        else if (this.roomOf[k] >= 0 && this.type[k] !== ALCOVE && this.type[k] !== WINDOW) this.rooms[this.roomOf[k]].reachable = true;
         for (const [dx, dy] of DIRS) {
           const ni = i + dx, nj = j + dy; if (!this.inside(ni, nj)) continue;
-          const nk = this.idx(ni, nj); if (seen[nk]) continue;
-          const t = this.type[nk];
-          if ((t === FLOOR || ((t === DOOR || t === HIDDEN) && this.open[nk])) && !this.pit[nk] && this.stepOK(k, nk)) { seen[nk] = 1; q.push(nk); }
+          const b = this.link(a, this.idx(ni, nj), 'player', true);
+          if (b >= 0 && !seen[b]) { seen[b] = 1; q.push(b); }
         }
       }
       this.rooms.forEach(r => { if (r.reachable && !r.opened) { r.opened = true; this.onRoomOpened && this.onRoomOpened(r); } });
@@ -381,18 +465,19 @@
      */
     addPropBlocker(p, obj, x, z) {
       if (p.kind === 'pipes') return;
-      let hw, hd, cx = 0, cz = 0;
+      let hw, hd, cx = 0, cz = 0, top = obj.position.y + 8;
       if (p.kind === 'tree') { hw = hd = 0.3; }
       else if (p.kind === 'lamppost') { hw = hd = 0.15; }
       else {
         const rot = obj.rotation.y; obj.rotation.y = 0; obj.updateMatrixWorld(true);
-        const bb = new THREE.Box3().setFromObject(obj); obj.rotation.y = rot; obj.updateMatrixWorld(true);
+        const bb = new THREE.Box3().setFromObject(obj); obj.rotation.y = rot; obj.updateMatrixWorld(true); top = bb.max.y;
         hw = (bb.max.x - bb.min.x) / 2; hd = (bb.max.z - bb.min.z) / 2;
         cx = (bb.max.x + bb.min.x) / 2 - x; cz = (bb.max.z + bb.min.z) / 2 - z;
       }
       const a = obj.rotation.y, c = Math.cos(a), s = Math.sin(a);
       // three.js turns +x toward -z for a positive y rotation
-      this.addBlocker({ x: x + cx * c + cz * s, z: z - cx * s + cz * c, hw, hd, c, s });
+      // skipAbove: a body standing this high (a deck over it) walks past it
+      this.addBlocker({ x: x + cx * c + cz * s, z: z - cx * s + cz * c, hw, hd, c, s, skipAbove: top + 0.5 });
       const b = this.blockers[this.blockers.length - 1], m = 0.3, cs = this.cs;
       const ext = Math.hypot(hw, hd) + m, i0 = Math.floor((b.x - ext) / cs), i1 = Math.floor((b.x + ext) / cs);
       const j0 = Math.floor((b.z - ext) / cs), j1 = Math.floor((b.z + ext) / cs);
@@ -404,6 +489,7 @@
     /**
      * Adds something solid to stand against: { x, z, hw, hd, c, s } a turned box (c, s: cos and sin
      * of its turn), or { x, z, r, active } a circle; active() false switches it off for now.
+     * skipAbove: a body whose feet are at least this high is not blocked by it.
      */
     addBlocker(b) {
       if (b.r == null && b.c == null) { b.c = 1; b.s = 0; }
@@ -429,6 +515,7 @@
       const list = this.blockAt[this.idx(...this.cellOf(pos.x, pos.z))]; if (!list) return;
       for (const b of list) {
         if (b.active && !b.active()) continue;
+        if (b.skipAbove != null && pos.y >= b.skipAbove) continue;
         const dx = pos.x - b.x, dz = pos.z - b.z;
         if (b.r != null) {
           const d = Math.hypot(dx, dz), m = b.r + radius;
@@ -463,14 +550,15 @@
     collide(pos, radius, who, extra) {
       const cs = this.cs;
       for (let pass = 0; pass < 2; pass++) {
-        const hb = this.floorAt(pos.x, pos.z); // where the body stands: a cell far above or below is a wall to it
+        const hb = this.floorAt(pos.x, pos.z, pos.y); // where the body stands: a cell far above or below is a wall to it
         const i0 = Math.floor((pos.x - radius) / cs), i1 = Math.floor((pos.x + radius) / cs);
         const j0 = Math.floor((pos.z - radius) / cs), j1 = Math.floor((pos.z + radius) / cs);
         for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
           if (!this.inside(i, j)) continue;
           const k = this.idx(i, j);
           const nx = U.clamp(pos.x, i * cs, (i + 1) * cs), nz = U.clamp(pos.z, j * cs, (j + 1) * cs);
-          if (this.passableCell(k, who) && !(extra && extra(k)) && Math.abs(this.heightIn(k, nx, nz) - hb) <= STEP_MAX) continue;
+          if (!(extra && extra(k)) && ((this.passableCell(k, who) && Math.abs(this.heightIn(k, nx, nz) - hb) <= STEP_MAX) ||
+            (this.hasDeck(k) && Math.abs(this.deck[k] - hb) <= STEP_MAX))) continue;
           let dx = pos.x - nx, dz = pos.z - nz; const d2 = dx * dx + dz * dz;
           if (d2 >= radius * radius) continue;
           if (d2 < 1e-8) { // centre inside the cell: push out the nearest side
@@ -510,11 +598,28 @@
           }
         }
         const tExit = Math.min(tmx, tmz, maxDist);
+        // a deck: its edge from the side, then its top and underside inside this cell
+        let deckHit = null;
+        if (this.hasDeck(k)) {
+          const hd = this.deck[k], T = 0.3;
+          if (t > 0 && lastAxis >= 0) {
+            const y = o.y + d.y * t, kp = this.idx(i - (lastAxis === 0 ? stepI : 0), j - (lastAxis === 1 ? stepJ : 0));
+            if (y < hd && y > hd - T && !(this.hasDeck(kp) && this.deck[kp] === hd)) {
+              const n = lastAxis === 0 ? new THREE.Vector3(-stepI, 0, 0) : new THREE.Vector3(0, 0, -stepJ);
+              return { dist: t, point: new THREE.Vector3(o.x + d.x * t, y, o.z + d.z * t), normal: n };
+            }
+          }
+          if (Math.abs(d.y) > 1e-9) for (const [py, ny] of [[hd, 1], [hd - T, -1]]) {
+            const tt = (py - o.y) / d.y;
+            if (tt > t && tt <= tExit && (!deckHit || tt < deckHit.dist) && Math.sign(d.y) === -ny) deckHit = { dist: tt, point: new THREE.Vector3(o.x + d.x * tt, py, o.z + d.z * tt), normal: new THREE.Vector3(0, ny, 0) };
+          }
+        }
         // floor and ceiling inside this cell: check entry and exit heights
         if (this.type[k] !== SOLID) {
           const hit = this.surfaceHit(k, o, d, t, tExit, this.outdoor(k) ? Infinity : C);
-          if (hit) return hit;
+          if (hit && (!deckHit || hit.dist < deckHit.dist)) return hit;
         }
+        if (deckHit) return deckHit;
         if (tExit >= maxDist) return null;
         if (tmx < tmz) { t = tmx; tmx += tdx; i += stepI; lastAxis = 0; } else { t = tmz; tmz += tdz; j += stepJ; lastAxis = 1; }
       }
@@ -536,26 +641,28 @@
       const d = new THREE.Vector3().subVectors(b, a), len = d.length(); if (len < 1e-6) return true;
       d.divideScalar(len); const hit = this.raycast(a, d, len); return !hit;
     }
-    // a straight walk between two points at ground level: every cell on the way passable
-    walkLine(x0, z0, x1, z1, who) {
+    // a straight walk between two points: every cell on the way passable, no step too high.
+    // y0: the height the walk starts at (picks deck or floor); y1: when given, the end must be at that height.
+    walkLine(x0, z0, x1, z1, who, y0, y1) {
       const dist = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(dist / (this.cs * 0.25));
-      let prevH = this.floorAt(x0, z0);
+      let prevH = this.floorAt(x0, z0, y0);
       for (let s = 1; s <= n; s++) {
         const x = U.lerp(x0, x1, s / n), z = U.lerp(z0, z1, s / n), [i, j] = this.cellOf(x, z);
-        if (!this.passableAt(i, j, who)) return false;
-        const h = this.floorAt(x, z); if (Math.abs(h - prevH) > STEP_MAX) return false; prevH = h;
-        const list = this.blockAt[this.idx(i, j)];
-        if (list) for (const b of list) if (this.inBlocker(b, x, z, 0.3)) return false;
+        if (!this.inside(i, j)) return false;
+        const k = this.idx(i, j), up = this.onDeck(k, prevH);
+        if (!up && !this.passable(k, who)) return false;
+        const h = this.heightAt(k, x, z, prevH); if (Math.abs(h - prevH) > STEP_MAX) return false; prevH = h;
+        const list = this.blockAt[k];
+        if (list) for (const b of list) if (!(b.skipAbove != null && h >= b.skipAbove) && this.inBlocker(b, x, z, 0.3)) return false;
       }
-      return true;
+      return y1 == null || Math.abs(prevH - y1) <= STEP_MAX;
     }
 
     // ---- The flow field zombies follow ---------------------------------------------------
-    computeNav(tx, tz) {
-      const [ti, tj] = this.cellOf(tx, tz);
-      if (!this.inside(ti, tj)) return;
-      const D = this.navDist; D.fill(Infinity);
-      const start = this.idx(ti, tj); D[start] = 0;
+    computeNav(tx, tz, ty) {
+      const start = this.nodeOf(tx, tz, ty);
+      if (start < 0) return;
+      const D = this.navDist, N = this.N; D.fill(Infinity); D[start] = 0;
       // a small binary heap keyed by distance
       const heap = [start];
       const push = k => { heap.push(k); let c = heap.length - 1; while (c > 0) { const p = (c - 1) >> 1; if (D[heap[p]] <= D[heap[c]]) break; [heap[p], heap[c]] = [heap[c], heap[p]]; c = p; } };
@@ -563,48 +670,42 @@
       const N8 = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
       const done = new Uint8Array(D.length);
       while (heap.length) {
-        const k = pop(); if (done[k]) continue; done[k] = 1;
-        const i = k % this.W, j = (k / this.W) | 0;
+        const a = pop(); if (done[a]) continue; done[a] = 1;
+        const k = a % N, i = k % this.W, j = (k / this.W) | 0;
         for (const [dx, dy, c] of N8) {
           const ni = i + dx, nj = j + dy; if (!this.inside(ni, nj)) continue;
-          const nk = this.idx(ni, nj); if (!this.passable(nk, 'zombie')) continue;
-          if (dx && dy) {
-            if (!this.passableAt(i + dx, j, 'zombie') || !this.passableAt(i, j + dy, 'zombie')) continue;
-            const a = this.idx(i + dx, j), b = this.idx(i, j + dy);
-            if (!this.stepOK(k, a) || !this.stepOK(a, nk) || !this.stepOK(k, b) || !this.stepOK(b, nk)) continue;
-          } else if (!this.stepOK(k, nk)) continue;
-          const extra = this.type[nk] === WINDOW ? 2 : 0;
-          const nd = D[k] + c + extra;
-          if (nd < D[nk]) { D[nk] = nd; push(nk); }
+          const b = dx && dy ? this.linkDiag(a, i, j, dx, dy, 'zombie') : this.link(a, this.idx(ni, nj), 'zombie');
+          if (b < 0) continue;
+          const extra = b < N && this.type[b] === WINDOW ? 2 : 0;
+          const nd = D[a] + c + extra;
+          if (nd < D[b]) { D[b] = nd; push(b); }
         }
       }
       this.navDirty = false;
     }
-    // the next point to head for from (x, z): the cheapest neighbour cell's centre
-    nextStep(x, z) {
-      const [i, j] = this.cellOf(x, z); if (!this.inside(i, j)) return null;
-      const D = this.navDist, k = this.idx(i, j);
-      let best = -1, bd = D[k];
+    // the cheapest node a body on node a can step to, or -1
+    cheapestFrom(a) {
+      const D = this.navDist, N = this.N, k = a % N, i = k % this.W, j = (k / this.W) | 0;
+      let best = -1, bd = D[a];
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
         if (!dx && !dy) continue;
         const ni = i + dx, nj = j + dy; if (!this.inside(ni, nj)) continue;
-        const nk = this.idx(ni, nj);
-        if (dx && dy && (!this.passableAt(i + dx, j, 'zombie') || !this.passableAt(i, j + dy, 'zombie'))) continue;
-        if (D[nk] < bd) { bd = D[nk]; best = nk; }
+        const b = dx && dy ? this.linkDiag(a, i, j, dx, dy, 'zombie') : this.link(a, this.idx(ni, nj), 'zombie');
+        if (b >= 0 && D[b] < bd) { bd = D[b]; best = b; }
       }
+      return best;
+    }
+    // the next point to head for from (x, z) at height y: the cheapest neighbour cell's centre
+    nextStep(x, z, y) {
+      const a = this.nodeOf(x, z, y); if (a < 0) return null;
+      const N = this.N, best = this.cheapestFrom(a);
       if (best < 0) return null;
+      const bk = best % N, bi = bk % this.W, bj = (bk / this.W) | 0;
       // look one further: if the next-next cell can be walked to straight, head there (smoother)
-      const bi = best % this.W, bj = (best / this.W) | 0;
-      let best2 = -1, bd2 = bd;
-      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-        const ni = bi + dx, nj = bj + dy; if ((!dx && !dy) || !this.inside(ni, nj)) continue;
-        const nk = this.idx(ni, nj);
-        if (dx && dy && (!this.passableAt(bi + dx, bj, 'zombie') || !this.passableAt(bi, bj + dy, 'zombie'))) continue;
-        if (D[nk] < bd2) { bd2 = D[nk]; best2 = nk; }
-      }
-      if (best2 >= 0 && this.type[best] === FLOOR && this.type[best2] === FLOOR) {
-        const [x2, z2] = this.center(best2 % this.W, (best2 / this.W) | 0);
-        if (this.walkLine(x, z, x2, z2, 'zombie')) return { x: x2, z: z2, k: best2 };
+      const best2 = this.cheapestFrom(best);
+      if (best2 >= 0 && this.type[bk] === FLOOR && this.type[best2 % N] === FLOOR) {
+        const k2 = best2 % N, [x2, z2] = this.center(k2 % this.W, (k2 / this.W) | 0);
+        if (this.walkLine(x, z, x2, z2, 'zombie', y, this.nodeH(best2, x2, z2))) return { x: x2, z: z2, k: best2 };
       }
       const [x1, z1] = this.center(bi, bj);
       return { x: x1, z: z1, k: best };
