@@ -1,8 +1,43 @@
 # Godot — Breaking Changes
 
-Last verified: 2026-10-17 (4.6 → 4.7 and the section dates); 2026-02-12 (older sections)
+Last verified: 2026-12-11 (4.7 → 4.8); 2026-10-17 (4.6 → 4.7 and the section dates); 2026-02-12 (older sections)
 
 Changes between Godot versions, focused on post-LLM-cutoff changes (4.4+).
+
+## 4.7 → 4.8 (Dec 2026 — POST-CUTOFF, HIGH RISK)
+
+From the official migration guide, read from the godot-docs repository
+(https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/migrating/upgrading_to_godot_4.8.rst, checked 2026-12-11; docs.godotengine.org was not reachable from
+the session). The guide says "For most games and apps made with 4.7 it should be
+relatively safe to migrate to 4.8." Rows marked **GDScript breaks** stop existing
+GDScript from working.
+
+| Subsystem | Change | GDScript |
+|-----------|--------|----------|
+| GDScript | `GDScriptTextDocument` methods `codeLens`, `colorPresentation`, `foldingRange` removed (never implemented) | **breaks** |
+| GDScript | A script may no longer inherit from its own inner classes; inherit by path (`extends "res://..."`) instead | **breaks** (behaviour) |
+| Rendering | `Image.compress` / `compress_from_channels`: parameter `astc_format` replaced by `profile` | **breaks** |
+| Rendering | `DisplayServer.get_display_cutouts` / `get_display_safe_area` gain optional `screen`; `orientation_changed` signal parameter now `DisplayServer.SensorOrientation` | compatible |
+| Rendering | `Image.generate_mipmaps` gains optional `preserve_alpha_test_coverage`, `alpha_test_threshold`; `RenderingDevice.texture_create_shared_from_slice` gains optional `layers` | compatible |
+| Rendering | Depth buffer now resolved after the transparent pass only when `access_resolved_depth` is true | behaviour |
+| Animation | `AnimationNodeBlendSpace2D.triangles` removed (C# breaks); `Skeleton3D.reset_bone_pose(s)` gain optional `reset_bone_skin_scale` | compatible |
+| 3D | Undocumented `Node3D._enter_world` / `_exit_world` callbacks removed; use `NOTIFICATION_ENTER_WORLD` / `NOTIFICATION_EXIT_WORLD` | **breaks** if used |
+| Core | `ClassDB.can_instantiate` no longer considers global class script names; use `ProjectSettings.get_global_class_list` | behaviour |
+| Input | Built-in fullscreen toggle on Alt+Enter (`ui_toggle_fullscreen`); disable with `display/window/size/enable_toggle_fullscreen_shortcut` | behaviour |
+| Input | Gamepad gyro auto-calibration on by default; `Input.set_joy_motion_sensors_auto_calibration_enabled(id, false)` turns it off | behaviour |
+| Editor | `ScriptEditor` now extends `EditorDock`; main screens are docks; `EditorInterface.get_editor_main_screen` deprecated | **breaks** (plugins) |
+| GDExtension | Classes may no longer shadow superclass members without `GDVIRTUAL` | behaviour |
+| .NET/C# | Minimum .NET 10.0 (Visual Studio 2026) | n/a for GDScript |
+| Android | `res://android/build` layout changed (`dataLib/...`) | export |
+
+**Changed defaults, newly created projects only:** GUI focus strategy `Balloon`
+(`gui/common/auto_focus_strategy`); gamepad input ignored on unfocused windows
+(`input_devices/joypads/ignore_joypad_on_unfocused_application`); multi-bounce
+ambient occlusion on (`rendering/lights_and_shadows/multi_bounce_occlusion/enabled`).
+
+NOT SOURCEABLE this run: the 4.8 release notes and new-feature list
+(godotengine.org/releases/4.8 was not reachable). Only what the migration guide
+states is recorded here.
 
 ## 4.6 → 4.7 (Jun 2026 — POST-CUTOFF, HIGH RISK)
 
@@ -110,6 +145,7 @@ change behaviour or defaults. The guide lists no deprecations.
 ## Sources
 
 - Official docs: https://docs.godotengine.org/en/stable/
+- 4.7→4.8 migration: https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.8.html (read from https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/migrating/upgrading_to_godot_4.8.rst)
 - 4.6→4.7 migration: https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.7.html
 - 4.5→4.6 migration: https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.6.html
 - 4.4→4.5 migration: https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.5.html

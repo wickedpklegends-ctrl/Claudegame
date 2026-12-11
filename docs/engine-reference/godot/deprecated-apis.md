@@ -1,7 +1,8 @@
 # Godot — Deprecated APIs
 
-Last verified: 2026-10-17 (4.7 rows); 2026-02-12 (rest)
+Last verified: 2026-12-11 (4.8 rows); 2026-10-17 (4.7 rows); 2026-02-12 (rest)
 
+4.8 rows are from the 4.8 migration guide (https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/migrating/upgrading_to_godot_4.8.rst).
 The 4.7 migration guide lists no formal deprecations; the 4.7 rows below are
 renames and removals from it
 (https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.7.html).
@@ -39,6 +40,11 @@ with the "Use Instead" column.
 | `DisplayServer.AccessibilityLiveMode` for `Control.accessibility_live` | `AccessibilityServer.AccessibilityLiveMode` | 4.7 | Enum moved to `AccessibilityServer` |
 | `AudioEffectSpectrumAnalyzer.tap_back_pos` | — | 4.7 | Removed |
 | `EditorSceneFormatImporter.IMPORT_*` constants | `EditorSceneFormatImporter.ImportFlags` enum | 4.7 | Same names, now in an enum |
+| `Image.compress(..., astc_format)` / `compress_from_channels(..., astc_format)` | the `profile` parameter | 4.8 | Replaced; GDScript passing the old parameter breaks |
+| `Node3D._enter_world()` / `_exit_world()` | `NOTIFICATION_ENTER_WORLD` / `NOTIFICATION_EXIT_WORLD` | 4.8 | Undocumented callbacks removed |
+| `EditorInterface.get_editor_main_screen()` | the dock system (`EditorDock`) | 4.8 | Deprecated; no longer returns a real main screen |
+| Custom fullscreen-toggle code | the built-in `ui_toggle_fullscreen` action (Alt+Enter) | 4.8 | Rebind it in the Input Map instead |
+| `ClassDB.can_instantiate(global_class_name)` | `ProjectSettings.get_global_class_list()` | 4.8 | No longer sees global class scripts |
 
 ## Patterns (Not Just APIs)
 

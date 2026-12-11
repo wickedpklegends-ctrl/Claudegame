@@ -1,0 +1,14 @@
+; Engine configuration file.
+; Created by /setup-engine for Godot 4.8. run/main_scene is left unset until a
+; scene exists: /dev-story or you set it then. An empty project opens fine.
+
+config_version=5
+
+[application]
+
+config/name="Last Light at Site 9"
+config/features=PackedStringArray("4.8", "Forward Plus")
+
+[rendering]
+
+renderer/rendering_method="forward_plus"

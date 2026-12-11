@@ -1,9 +1,25 @@
 # Godot — Current Best Practices
 
-Last verified: 2026-10-17 (4.7 sections); 2026-02-12 (rest) | Engine: Godot 4.7
+Last verified: 2026-12-11 (4.8 section); 2026-10-17 (4.7 sections); 2026-02-12 (rest) | Engine: Godot 4.8
 
 Practices that are **new or changed** since the model's training data (~4.3).
 This supplements (not replaces) the agent's built-in knowledge.
+
+## Godot 4.8
+
+From the 4.8 migration guide (https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/migrating/upgrading_to_godot_4.8.rst, checked 2026-12-11):
+
+- **Fullscreen**: do not write a fullscreen toggle. 4.8 has `ui_toggle_fullscreen`
+  (Alt+Enter); rebind it in Project Settings > Input Map (Show Built-in Actions).
+- **Inner classes**: a script must not extend its own inner class; use
+  `extends "res://path.gd"` for that case.
+- **3D world notifications**: use `NOTIFICATION_ENTER_WORLD` / `NOTIFICATION_EXIT_WORLD`
+  in `_notification()`, never `_enter_world` / `_exit_world`.
+- **New-project defaults to expect**: Balloon focus strategy for keyboard and gamepad
+  UI navigation, gamepad ignored while the window is unfocused, multi-bounce AO on
+  (Forward+ with SSAO). A first-person shooter's menus should be tested with a gamepad
+  under Balloon focus.
+- **C#** (not used here): needs .NET 10.
 
 ## GDScript (4.5+)
 
