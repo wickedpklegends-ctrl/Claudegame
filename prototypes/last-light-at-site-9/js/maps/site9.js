@@ -9,7 +9,7 @@
   S9.MAPS.site9 = {
     name: 'Site 9',
     cell: 2,            // metres a cell
-    size: [41, 54],     // columns, rows
+    size: [56, 54],     // columns, rows
     ceiling: 3.8,       // metres above each room's floor
     labDepth: -3.2,     // floor height underground
     playerStart: [6.5, 26.5, 0], // cell x, cell y, facing (radians; 0 faces north)
@@ -28,11 +28,22 @@
       { id: 'passage', name: 'Loading Passage', rects: [[4, 31, 2, 6]], floor: 0, tex: 'concrete', wall: 'paint' },
       { id: 'motor', name: 'Motor Pool', rects: [[3, 37, 24, 14]], floor: 0, tex: 'dirt', wall: 'brick', outdoor: true },
       { id: 'barracks', name: 'Barracks', rects: [[28, 40, 10, 8]], floor: 0, tex: 'wood', wall: 'paint' },
+      // the east wing: up from the courtyard to the officers' floor, round the rampart and down to the motor pool
+      { id: 'armory', name: 'Armory', rects: [[33, 11, 7, 6]], floor: 0, tex: 'concrete', wall: 'concrete' },
+      { id: 'upstair', name: 'Officers\' Stair', rects: [[40, 11, 4, 2]], floor: 0, tex: 'wood', wall: 'paint' },
+      { id: 'quarters', name: 'Officers\' Quarters', rects: [[44, 4, 8, 10]], floor: 3.6, tex: 'wood', wall: 'paint' },
+      { id: 'gallery', name: 'Courtyard Gallery', rects: [[32, 3, 12, 3]], floor: 3.6, tex: 'metal', wall: 'brick', outdoor: true },
+      { id: 'rampart', name: 'The Rampart', rects: [[48, 15, 2, 22], [28, 35, 20, 2]], floor: 3.6, tex: 'concrete', wall: 'brick', outdoor: true },
+      { id: 'catwalk', name: 'Motor Pool Catwalk', rects: [[14, 36, 13, 1], [27, 35, 1, 7]], floor: 3.6, tex: 'metal', wall: 'brick', outdoor: true },
+      // a drop under the rampart: seen and shot across, never walked (pit: true)
+      { id: 'cut', name: 'The Rail Cut', rects: [[42, 15, 6, 20], [42, 37, 6, 3]], floor: -6, tex: 'dirt', wall: 'concrete', outdoor: true, pit: true, wallTop: 12 },
     ],
     // ramps: the floor height slides from `from` to `to` along the axis across the rect
     ramps: [
       { room: 'stair', rect: [12, 25, 4, 2], axis: 'x', from: 0, to: -3.2 },
       { room: 'hall', rect: [29, 15, 2, 4], axis: 'y', from: 0, to: -3.2 },
+      { room: 'upstair', rect: [40, 11, 4, 2], axis: 'x', from: 0, to: 3.6 },
+      { room: 'catwalk', rect: [27, 38, 1, 4], axis: 'y', from: 3.6, to: 0 },
     ],
     // doors: bought with points; open both rooms it joins. cells: the cells it fills.
     doors: [
@@ -43,6 +54,8 @@
       { id: 'd5', cells: [[28, 22], [28, 23]], cost: 1250, joins: ['lab', 'power'], label: 'Open the blast door' },
       { id: 'd6', cells: [[4, 30], [5, 30]], cost: 1500, joins: ['start', 'passage'], label: 'Open the loading shutter' },
       { id: 'd7', cells: [[27, 43], [27, 44]], cost: 1250, joins: ['motor', 'barracks'], label: 'Open the barracks' },
+      { id: 'd8', cells: [[32, 11], [32, 12]], cost: 1250, joins: ['yard', 'armory'], label: 'Open the armory' },
+      { id: 'd9', cells: [[48, 14], [49, 14]], cost: 1500, joins: ['quarters', 'rampart'], label: 'Open the rampart hatch' },
     ],
     // the hidden wall: a cracked panel; E breaks it open for free
     hidden: { id: 'h1', cells: [[18, 31], [19, 31]], joins: ['lab', 'vault'] },
@@ -60,13 +73,17 @@
       { room: 'lab', cell: [23, 18], alcove: [[23, 17], [23, 16]] },
       { room: 'power', cell: [37, 23], alcove: [[38, 23], [39, 23]] },
       { room: 'motor', cell: [12, 36], alcove: [[12, 35], [12, 34]] },
-      { room: 'motor', cell: [24, 36], alcove: [[24, 35], [24, 34]] },
+      { room: 'motor', cell: [2, 45], alcove: [[1, 45], [0, 45]] },
       { room: 'motor', cell: [2, 42], alcove: [[1, 42], [0, 42]] },
       { room: 'motor', cell: [2, 48], alcove: [[1, 48], [0, 48]] },
       { room: 'motor', cell: [10, 51], alcove: [[10, 52], [10, 53]] },
       { room: 'motor', cell: [20, 51], alcove: [[20, 52], [20, 53]] },
       { room: 'barracks', cell: [38, 42], alcove: [[39, 42], [40, 42]] },
       { room: 'barracks', cell: [33, 48], alcove: [[33, 49], [33, 50]] },
+      { room: 'armory', cell: [36, 10], alcove: [[36, 9], [36, 8]] },
+      { room: 'armory', cell: [38, 10], alcove: [[38, 9], [38, 8]] },
+      { room: 'quarters', cell: [52, 8], alcove: [[53, 8], [54, 8]] },
+      { room: 'quarters', cell: [47, 3], alcove: [[47, 2], [47, 1]] },
     ],
     // ground spawns: zombies claw up out of the dirt or a floor vent, in that room
     groundSpawns: [
@@ -75,6 +92,8 @@
       { room: 'power', cell: [35, 25] }, { room: 'west', cell: [6, 13] },
       { room: 'motor', cell: [8, 45] }, { room: 'motor', cell: [20, 40] }, { room: 'motor', cell: [15, 49] },
       { room: 'motor', cell: [24, 47] }, { room: 'barracks', cell: [35, 46] },
+      { room: 'armory', cell: [35, 15] }, { room: 'quarters', cell: [50, 6] }, { room: 'gallery', cell: [36, 4] },
+      { room: 'rampart', cell: [49, 24] }, { room: 'rampart', cell: [34, 36] },
     ],
     // shop and story objects. at: cell; face: which way the front looks (n, s, e, w)
     objects: [
@@ -86,13 +105,15 @@
       { type: 'crate', at: [26, 30], face: 'n', spot: 1 },
       { type: 'crate', at: [36, 21], face: 'w', spot: 2 },
       { type: 'crate', at: [14, 50], face: 'n', spot: 3 },
-      { type: 'wallbuy', weapon: 'longwatch', at: [26, 39], face: 'w' },
+      { type: 'wallbuy', weapon: 'longwatch', at: [26, 47], face: 'w' },
+      { type: 'wallbuy', weapon: 'vanguard', at: [44, 9], face: 'e' },
+      { type: 'crate', at: [45, 13], face: 'n', spot: 4 },
       { type: 'wallbuy', weapon: 'hammerline', at: [28, 46], face: 'e' },
       { type: 'grenades', at: [37, 41], face: 'w', cost: 250 },
       { type: 'reforger', at: [22, 19], face: 's' },
       { type: 'perk', perk: 'secondwind', at: [10, 28], face: 'w' },
       { type: 'perk', perk: 'fleetfoot', at: [5, 17], face: 'e' },
-      { type: 'perk', perk: 'ironhide', at: [31, 4], face: 'w' },
+      { type: 'perk', perk: 'ironhide', at: [14, 5], face: 'e' },
       { type: 'perk', perk: 'quickhand', at: [16, 28], face: 'e' },
       { type: 'perk', perk: 'hairtrigger', at: [36, 26], face: 'n' },
       { type: 'power', at: [32, 26], face: 'n' },
@@ -114,6 +135,10 @@
         text: 'All vehicles to stay in the motor pool until the quarantine lifts. Drivers are confined to barracks. The fence is electrified. Anyone who climbs it is not to be helped.' },
       { type: 'note', at: [32, 40], face: 's', title: 'Diary, Private R. Moss',
         text: 'Sergeant says the noise from the lab is the generators. Generators do not scratch. Corporal Dale went out to the trucks an hour ago. I can see him standing out there. He is not moving right.' },
+      { type: 'note', at: [51, 5], face: 'w', title: 'Officers\' log, Maj. T. Arden',
+        text: 'From the gallery I can see the whole courtyard. They gather by the gate at dusk and wait. The rampart is the only way out to the motor pool now that the rail cut has collapsed. Keep the hatch locked.' },
+      { type: 'note', at: [49, 30], face: 'w', title: 'Chalked on the parapet',
+        text: 'DO NOT LOOK DOWN INTO THE CUT. SOMETHING DOWN THERE IS STILL BREATHING.' },
     ],
     // lights: cell, height above floor, colour, strength, range. emergency: on before the power.
     lights: [
@@ -131,6 +156,21 @@
       { at: [33, 25], h: 3.3, colour: 0xff3020, power: 10, range: 10, emergency: true },
       { at: [19, 33], h: 2.8, colour: 0x7fff9a, power: 10, range: 9, always: true, flicker: 0.4 },
       { at: [4.5, 33.5], h: 3.2, colour: 0xff3020, power: 8, range: 9, emergency: true },
+      { at: [36, 13.5], h: 3.3, colour: 0xffb060, power: 22, range: 13 },
+      { at: [38.5, 15.5], h: 3.2, colour: 0xff3020, power: 8, range: 9, emergency: true },
+      { at: [42, 12], h: 3.2, colour: 0xff3020, power: 8, range: 9, emergency: true },
+      { at: [47, 7], h: 3.3, colour: 0xffb060, power: 24, range: 14, flicker: 0.3 },
+      { at: [50, 11], h: 3.3, colour: 0xffb060, power: 20, range: 12 },
+      { at: [45, 5], h: 3.2, colour: 0xff3020, power: 8, range: 9, emergency: true },
+      { at: [37, 4], h: 3, colour: 0xffc070, power: 18, range: 14 },
+      { at: [42, 4], h: 3.5, colour: 0x9fb8ff, power: 10, range: 16, always: true },
+      { at: [49, 20], h: 3, colour: 0x9fb8ff, power: 12, range: 16, always: true },
+      { at: [49, 31], h: 3, colour: 0xffc070, power: 18, range: 14 },
+      { at: [38, 36], h: 3, colour: 0x9fb8ff, power: 12, range: 16, always: true },
+      { at: [30, 36], h: 3, colour: 0xffc070, power: 16, range: 12 },
+      { at: [45, 25], h: 2, colour: 0x7fff9a, power: 14, range: 16, always: true, flicker: 0.3 },
+      { at: [27.5, 37.5], h: 3, colour: 0xffc070, power: 14, range: 12 },
+      { at: [20, 36.5], h: 3, colour: 0xffc070, power: 16, range: 12 },
       { at: [8, 40], h: 4.5, colour: 0x9fb8ff, power: 14, range: 22, always: true },
       { at: [21, 46], h: 4.5, colour: 0x9fb8ff, power: 12, range: 20, always: true },
       { at: [14, 43], h: 4.5, colour: 0xffc070, power: 30, range: 20 },
@@ -152,7 +192,7 @@
       { kind: 'plinth', at: [22.5, 8.5], solid: true }, { kind: 'tree', at: [17, 10] }, { kind: 'tree', at: [28.5, 5] },
       { kind: 'truck', at: [25.5, 11.5], solid: true }, { kind: 'sandbags', at: [19, 12.8] },
       { kind: 'lamppost', at: [18, 7] }, { kind: 'lamppost', at: [27, 9] }, { kind: 'bench', at: [15.5, 12.4] },
-      { kind: 'crates', at: [31.5, 12.5], solid: true }, { kind: 'wire', at: [21, 3.4] }, { kind: 'wire', at: [26, 3.4] },
+      { kind: 'crates', at: [29.5, 11.0], solid: true }, { kind: 'wire', at: [21, 3.4] }, { kind: 'wire', at: [26, 3.4] },
       // lab
       { kind: 'tank', at: [19, 27], solid: true }, { kind: 'tank', at: [25, 23], solid: true, broken: true },
       { kind: 'gurney', at: [21.5, 24.5], rot: 1 }, { kind: 'gurney', at: [24, 28.6], toppled: true },
@@ -173,6 +213,16 @@
       { kind: 'desk', at: [30, 41.5], rot: 1 }, { kind: 'chair', at: [31, 42.3], toppled: true }, { kind: 'shelf', at: [36.5, 47.3], rot: 2 },
       { kind: 'cabinet', at: [37.4, 44.5], rot: 3, toppled: true }, { kind: 'crates', at: [29, 47], solid: true }, { kind: 'desk', at: [34.5, 41.2], broken: true },
       { kind: 'chair', at: [33.5, 46], rot: 2 },
+      // armory, officers' floor, gallery, rampart and catwalk
+      { kind: 'crates', at: [35, 15.6], solid: true }, { kind: 'shelf', at: [39.6, 14.5], rot: 3 }, { kind: 'barrel', at: [33.5, 16.4] },
+      { kind: 'barrel', at: [34.3, 16.5] }, { kind: 'desk', at: [37, 15.6], broken: true },
+      { kind: 'desk', at: [46, 6] }, { kind: 'chair', at: [46, 6.8] }, { kind: 'desk', at: [49.5, 6], broken: true },
+      { kind: 'shelf', at: [51.6, 10.5], rot: 3 }, { kind: 'cabinet', at: [51.5, 12.8], toppled: true }, { kind: 'crates', at: [50.5, 4.6], solid: true },
+      { kind: 'chair', at: [48, 9], toppled: true },
+      { kind: 'sandbags', at: [34, 3.4] }, { kind: 'barrel', at: [43.4, 3.4] },
+      { kind: 'sandbags', at: [48.4, 22], rot: 1 }, { kind: 'barrel', at: [49.6, 28] }, { kind: 'lamppost', at: [49.6, 18] },
+      { kind: 'sandbags', at: [33, 35.4] }, { kind: 'barrel', at: [40, 36.6] }, { kind: 'lamppost', at: [36, 35.3] },
+      { kind: 'barrel', at: [27.5, 35.4] },
       { kind: 'shelf', at: [16.5, 33.5], rot: 1 }, { kind: 'shelf', at: [21.5, 33.5], rot: 3 }, { kind: 'desk', at: [19, 33.8] },
     ],
     // blood: decals on floors (f) and walls (w), at cells; size in metres
@@ -180,6 +230,7 @@
       [5, 24, 'f', 1.6], [9, 28, 'f', 1.2], [6, 15, 'f', 2], [11, 13, 'f', 1.4], [20, 10, 'f', 2.2], [29, 6, 'f', 1.5],
       [18, 22, 'f', 2.4], [25, 26, 'f', 1.8], [22, 29, 'f', 1.3], [33, 23, 'f', 2], [19, 33, 'f', 1.4],
       [5, 34, 'f', 1.4], [10, 44, 'f', 2.2], [18, 47, 'f', 1.8], [24, 41, 'f', 1.5], [31, 45, 'f', 1.6], [36, 43, 'f', 1.2],
+      [36, 14, 'f', 1.6], [47, 9, 'f', 1.8], [38, 4, 'f', 1.4], [49, 26, 'f', 1.6], [32, 36, 'f', 1.3],
     ],
   };
 })();

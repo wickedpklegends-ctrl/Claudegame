@@ -105,6 +105,7 @@ After play: its awsome, I feel like now its too easy, try to find a good balance
 After play: leave runners at 30%
 After play: I really like the map, could it be possible to expand though, Im thinking keep the current layout but add another door to the main room that leads somewhere large, I want this to be a co op game to play with up to 4 people so I nice big map would be great, not too much bigger but a decent amount
 After play: I accept, make sure all items such as cars and shelves are not placed infront of doors and allow a proper path, also make sure they have hit boxes so players and zombies cannot just walk through them.
+After play: I really like these changes, instead of another outdoor area though make there be an area upstair and also make sure everything makes a full circle almost, everything connecting through different areas, keep the new map changes but add an upstaris building with an overlook to the outdoor areas, also connect the outdoor areas somehow but make it a cool pathway or something.
 
 **Pitch:** Hold out in an abandoned 1940s research facility against endless rounds of the dead, starting with a pistol and 500 points and buying, gambling and upgrading your way to an arsenal before the horde swallows you. *(inferred (strong))*
 
@@ -143,7 +144,7 @@ Rounds 1–3 are slow shamblers and easy. From round 5 some run (never more than
 ## Features
 - [x] Movement and gunplay: sprint, crouch, jump, reload, aim down sights, hip-fire spread, recoil, headshot multiplier, melee, grenades
 - [x] Endless rounds scaling zombie count, health and speed; spawns out of sight
-- [x] Map of 5 areas (start room → corridors → courtyard → underground lab → power room) plus a hidden room, and a south wing off the start room (loading passage → open-air motor pool → barracks); purchasable doors, boarded windows, repair points
+- [x] Map of 5 areas (start room → corridors → courtyard → underground lab → power room) plus a hidden room, and a south wing off the start room (loading passage → open-air motor pool → barracks), and an east wing that loops the map: armory → stair up to the Officers' Quarters with a gallery overlooking the courtyard → the Rampart walkway along a deep drop → a catwalk overlooking the motor pool and down into it; purchasable doors, boarded windows, repair points
 - [x] 7 weapon classes (pistol, SMG, assault rifle, shotgun, sniper, LMG, the Aether Projector energy weapon), each with own stats, sound and reload motion; wall buys and ammo
 - [x] Mystery Crate (950), Reforger upgrade machine with 3 tiers per weapon (I 5,000 · II 12,500 · III 25,000, needs power; each tier far stronger), 5 perks needing power: Ironhide, Quickhand, Fleetfoot, Hairtrigger, Second Wind
 - [x] 5 power-ups: Resupply, Deadeye, Double Pay, Blackout, Rebuild

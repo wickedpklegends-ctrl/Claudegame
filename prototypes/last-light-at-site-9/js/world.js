@@ -6,6 +6,8 @@
   const S9 = window.S9 = window.S9 || {};
   const U = S9.util;
   const SOLID = 0, FLOOR = 1, DOOR = 2, WINDOW = 3, ALCOVE = 4, HIDDEN = 5;
+  const STEP_MAX = 0.7; // metres of floor jump a body can step; more is a railing or a drop
+  const RAIL = 1.05;    // railing height on the high side of a drop
   const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
   class World {
@@ -15,7 +17,7 @@
       const n = this.W * this.H;
       this.type = new Uint8Array(n); this.roomOf = new Int8Array(n).fill(-1);
       this.base = new Float32Array(n); this.rampOf = new Int8Array(n).fill(-1);
-      this.open = new Uint8Array(n); this.propSolid = new Uint8Array(n); this.blockers = []; this.blockAt = [];
+      this.open = new Uint8Array(n); this.propSolid = new Uint8Array(n); this.pit = new Uint8Array(n); this.blockers = []; this.blockAt = [];
       this.doorAt = new Int8Array(n).fill(-1); this.windowAt = new Int8Array(n).fill(-1);
       this.navDist = new Float32Array(n).fill(Infinity);
       this.rooms = map.rooms.map((r, i) => Object.assign({ index: i, opened: false }, r));
@@ -37,7 +39,7 @@
       const m = this.map;
       this.rooms.forEach(room => room.rects.forEach(([x, y, w, h]) => {
         for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) {
-          const k = this.idx(i, j); this.type[k] = FLOOR; this.roomOf[k] = room.index; this.base[k] = room.floor;
+          const k = this.idx(i, j); this.type[k] = FLOOR; this.roomOf[k] = room.index; this.base[k] = room.floor; if (room.pit) this.pit[k] = 1;
         }
       }));
       this.ramps = m.ramps.map((r, ri) => {
@@ -87,12 +89,18 @@
     passable(k, who) { return !this.propSolid[k] && this.passableCell(k, who); }
     // The cell alone, ignoring props (collide() pushes against each prop's own box instead).
     passableCell(k, who) {
+      if (this.pit[k]) return false; // a drop: seen and shot across, never walked
       switch (this.type[k]) {
         case FLOOR: return true;
         case DOOR: case HIDDEN: return !!this.open[k];
         case WINDOW: case ALCOVE: return who === 'zombie';
         default: return false;
       }
+    }
+    /** Can a body step from cell k to the next cell nk? Not where the floor jumps (a railing or a drop). */
+    stepOK(k, nk) {
+      const W = this.W, cs = this.cs, mx = ((k % W) + (nk % W) + 1) * cs / 2, mz = (((k / W) | 0) + ((nk / W) | 0) + 1) * cs / 2;
+      return Math.abs(this.heightIn(k, mx, mz) - this.heightIn(nk, mx, mz)) <= STEP_MAX;
     }
     passableAt(i, j, who) { return this.inside(i, j) && this.passable(this.idx(i, j), who); }
     shootable(k) { // does a bullet stop in this cell
@@ -129,7 +137,7 @@
           [[x0 / 2, z0 / 2], [x0 / 2, z1 / 2], [x1 / 2, z1 / 2], [x1 / 2, z0 / 2]]);
         if (!out) quad('c:ceiling', [[x0, h(x0, z0) + C, z0], [x1, h(x1, z0) + C, z0], [x1, h(x1, z1) + C, z1], [x0, h(x0, z1) + C, z1]], [0, -1, 0],
           [[x0 / 3, z0 / 3], [x1 / 3, z0 / 3], [x1 / 3, z1 / 3], [x0 / 3, z1 / 3]]);
-        const top = out ? OUT : C;
+        const top = out ? (room.wallTop || OUT) : C;
         for (const [dx, dy] of DIRS) {
           const ni = i + dx, nj = j + dy;
           const nk = this.inside(ni, nj) ? this.idx(ni, nj) : -1;
@@ -146,11 +154,22 @@
           if (solid) {
             quad(key, [[a[0], ha, a[1]], [b[0], hb, b[1]], [b[0], hb + top, b[1]], [a[0], ha + top, a[1]]], n,
               [[ua, 0], [ub, 0], [ub, top / 4], [ua, top / 4]]);
-          } else if (out && !this.outdoor(nk)) {
-            // an indoor neighbour under a roof: fill from its ceiling up to the yard wall top
-            const nb = this.heightIn(nk, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2) + C;
-            quad(key, [[a[0], nb, a[1]], [b[0], nb, b[1]], [b[0], OUT, b[1]], [a[0], OUT, a[1]]], n,
-              [[ua, nb / 4], [ub, nb / 4], [ub, OUT / 4], [ua, OUT / 4]]);
+          } else {
+            // a floor jump between open cells: a railing on the high side, the face down to the low side
+            const na = this.heightIn(nk, a[0], a[1]), nb2 = this.heightIn(nk, b[0], b[1]), diff = (ha + hb - na - nb2) / 2;
+            if (diff > STEP_MAX) {
+              quad('w:metal', [[a[0], ha, a[1]], [b[0], hb, b[1]], [b[0], hb + RAIL, b[1]], [a[0], ha + RAIL, a[1]]], n,
+                [[ua, 0], [ub, 0], [ub, RAIL / 4], [ua, RAIL / 4]]);
+            } else if (diff < -STEP_MAX) {
+              quad(this.pit[k] ? key : wallKey(nk), [[a[0], ha, a[1]], [b[0], hb, b[1]], [b[0], nb2 + RAIL, b[1]], [a[0], na + RAIL, a[1]]], n,
+                [[ua, ha / 4], [ub, hb / 4], [ub, (nb2 + RAIL) / 4], [ua, (na + RAIL) / 4]]);
+            }
+            if (out && !this.outdoor(nk)) {
+              // an indoor neighbour under a roof: fill from its ceiling up to this yard's wall top
+              const nb = this.heightIn(nk, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2) + C, tp = Math.min(ha, hb) + top;
+              if (tp > nb) quad(key, [[a[0], nb, a[1]], [b[0], nb, b[1]], [b[0], tp, b[1]], [a[0], tp, a[1]]], n,
+                [[ua, nb / 4], [ub, nb / 4], [ub, tp / 4], [ua, tp / 4]]);
+            }
           }
         }
       }
@@ -294,7 +313,7 @@
           const ni = i + dx, nj = j + dy; if (!this.inside(ni, nj)) continue;
           const nk = this.idx(ni, nj); if (seen[nk]) continue;
           const t = this.type[nk];
-          if (t === FLOOR || ((t === DOOR || t === HIDDEN) && this.open[nk])) { seen[nk] = 1; q.push(nk); }
+          if ((t === FLOOR || ((t === DOOR || t === HIDDEN) && this.open[nk])) && !this.pit[nk] && this.stepOK(k, nk)) { seen[nk] = 1; q.push(nk); }
         }
       }
       this.rooms.forEach(r => { if (r.reachable && !r.opened) { r.opened = true; this.onRoomOpened && this.onRoomOpened(r); } });
@@ -444,13 +463,14 @@
     collide(pos, radius, who, extra) {
       const cs = this.cs;
       for (let pass = 0; pass < 2; pass++) {
+        const hb = this.floorAt(pos.x, pos.z); // where the body stands: a cell far above or below is a wall to it
         const i0 = Math.floor((pos.x - radius) / cs), i1 = Math.floor((pos.x + radius) / cs);
         const j0 = Math.floor((pos.z - radius) / cs), j1 = Math.floor((pos.z + radius) / cs);
         for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
           if (!this.inside(i, j)) continue;
           const k = this.idx(i, j);
-          if (this.passableCell(k, who) && !(extra && extra(k))) continue;
           const nx = U.clamp(pos.x, i * cs, (i + 1) * cs), nz = U.clamp(pos.z, j * cs, (j + 1) * cs);
+          if (this.passableCell(k, who) && !(extra && extra(k)) && Math.abs(this.heightIn(k, nx, nz) - hb) <= STEP_MAX) continue;
           let dx = pos.x - nx, dz = pos.z - nz; const d2 = dx * dx + dz * dz;
           if (d2 >= radius * radius) continue;
           if (d2 < 1e-8) { // centre inside the cell: push out the nearest side
@@ -482,6 +502,13 @@
           const n = lastAxis === 0 ? new THREE.Vector3(-stepI, 0, 0) : new THREE.Vector3(0, 0, -stepJ);
           return { dist: t, point: p, normal: n };
         }
+        if (t > 0 && this.type[k] !== SOLID && lastAxis >= 0) { // the face of a raised floor or a drop's edge
+          const x = o.x + d.x * t, z = o.z + d.z * t, y = o.y + d.y * t, h = this.heightIn(k, x, z);
+          if (y < h - 0.02 || (!this.outdoor(k) && y > h + C + 0.02)) {
+            const n = lastAxis === 0 ? new THREE.Vector3(-stepI, 0, 0) : new THREE.Vector3(0, 0, -stepJ);
+            return { dist: t, point: new THREE.Vector3(x, y, z), normal: n };
+          }
+        }
         const tExit = Math.min(tmx, tmz, maxDist);
         // floor and ceiling inside this cell: check entry and exit heights
         if (this.type[k] !== SOLID) {
@@ -512,9 +539,11 @@
     // a straight walk between two points at ground level: every cell on the way passable
     walkLine(x0, z0, x1, z1, who) {
       const dist = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(dist / (this.cs * 0.25));
+      let prevH = this.floorAt(x0, z0);
       for (let s = 1; s <= n; s++) {
         const x = U.lerp(x0, x1, s / n), z = U.lerp(z0, z1, s / n), [i, j] = this.cellOf(x, z);
         if (!this.passableAt(i, j, who)) return false;
+        const h = this.floorAt(x, z); if (Math.abs(h - prevH) > STEP_MAX) return false; prevH = h;
         const list = this.blockAt[this.idx(i, j)];
         if (list) for (const b of list) if (this.inBlocker(b, x, z, 0.3)) return false;
       }
@@ -539,7 +568,11 @@
         for (const [dx, dy, c] of N8) {
           const ni = i + dx, nj = j + dy; if (!this.inside(ni, nj)) continue;
           const nk = this.idx(ni, nj); if (!this.passable(nk, 'zombie')) continue;
-          if (dx && dy && (!this.passableAt(i + dx, j, 'zombie') || !this.passableAt(i, j + dy, 'zombie'))) continue;
+          if (dx && dy) {
+            if (!this.passableAt(i + dx, j, 'zombie') || !this.passableAt(i, j + dy, 'zombie')) continue;
+            const a = this.idx(i + dx, j), b = this.idx(i, j + dy);
+            if (!this.stepOK(k, a) || !this.stepOK(a, nk) || !this.stepOK(k, b) || !this.stepOK(b, nk)) continue;
+          } else if (!this.stepOK(k, nk)) continue;
           const extra = this.type[nk] === WINDOW ? 2 : 0;
           const nd = D[k] + c + extra;
           if (nd < D[nk]) { D[nk] = nd; push(nk); }
