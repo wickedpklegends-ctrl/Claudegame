@@ -101,6 +101,7 @@ After play: it works, I played it but I found that round 5 was almost impossible
 After play: I accept the changes from before but also while doing those, make it so round 50 is achievable
 After play: ok it's still too hard, and make the default health for a player 3 hits before going down, make there be way less runners
 After play: I like those changes, but also the zombies health should relate to what level gun is achievable, this way players can actually have a chance to afford a level 3 reforge without the rounds almost being impossible
+After play: its awsome, I feel like now its too easy, try to find a good balance of what it was before then what it is now, like right in the middle
 
 **Pitch:** Hold out in an abandoned 1940s research facility against endless rounds of the dead, starting with a pistol and 500 points and buying, gambling and upgrading your way to an arsenal before the horde swallows you. *(inferred (strong))*
 
@@ -123,7 +124,7 @@ After play: I like those changes, but also the zombies health should relate to w
 You spawn in the start room in the dark with a pistol, 500 points and "Round 1". Groans outside; zombies tear boards off the two windows. You shoot them: points pop per hit, more for a kill. Between zombies, hold E at a window to nail boards back (+10). The round ends with a sting, and the glowing price on the door ("Open — 750") shows the first thing your points can buy. *(guessed)*
 
 ## Challenge
-Rounds 1–3 are slow shamblers and easy. From round 6 a few run (never more than about a third), and the start room can't hold them: you need a better gun and more room to move. Round 5 and about every fourth round after is a mutant round of fast leaping crawlers. Health, speed and count keep climbing without a ceiling; from round 10 health follows the Reforger tier a player can afford by then. Health regenerates after a short pause out of harm, but a swarm downs you fast; going down ends the run unless you bought self-revive. *(guessed)*
+Rounds 1–3 are slow shamblers and easy. From round 5 some run (never more than about a third), and the start room can't hold them: you need a better gun and more room to move. Round 5 and about every fourth round after is a mutant round of fast leaping crawlers. Health, speed and count keep climbing without a ceiling; from round 10 health follows the Reforger tier a player can afford by then. Health regenerates after a short pause out of harm, but a swarm downs you fast; going down ends the run unless you bought self-revive. *(guessed)*
 
 ## Core loop
 - Shoot and knife zombies, repair windows → earn points
