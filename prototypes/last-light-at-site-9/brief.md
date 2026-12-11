@@ -102,6 +102,8 @@ After play: I accept the changes from before but also while doing those, make it
 After play: ok it's still too hard, and make the default health for a player 3 hits before going down, make there be way less runners
 After play: I like those changes, but also the zombies health should relate to what level gun is achievable, this way players can actually have a chance to afford a level 3 reforge without the rounds almost being impossible
 After play: its awsome, I feel like now its too easy, try to find a good balance of what it was before then what it is now, like right in the middle
+After play: leave runners at 30%
+After play: I really like the map, could it be possible to expand though, Im thinking keep the current layout but add another door to the main room that leads somewhere large, I want this to be a co op game to play with up to 4 people so I nice big map would be great, not too much bigger but a decent amount
 
 **Pitch:** Hold out in an abandoned 1940s research facility against endless rounds of the dead, starting with a pistol and 500 points and buying, gambling and upgrading your way to an arsenal before the horde swallows you. *(inferred (strong))*
 
@@ -140,7 +142,7 @@ Rounds 1–3 are slow shamblers and easy. From round 5 some run (never more than
 ## Features
 - [x] Movement and gunplay: sprint, crouch, jump, reload, aim down sights, hip-fire spread, recoil, headshot multiplier, melee, grenades
 - [x] Endless rounds scaling zombie count, health and speed; spawns out of sight
-- [x] Map of 5 areas (start room → corridors → courtyard → underground lab → power room) plus a hidden room; purchasable doors, boarded windows, repair points
+- [x] Map of 5 areas (start room → corridors → courtyard → underground lab → power room) plus a hidden room, and a south wing off the start room (loading passage → open-air motor pool → barracks); purchasable doors, boarded windows, repair points
 - [x] 7 weapon classes (pistol, SMG, assault rifle, shotgun, sniper, LMG, the Aether Projector energy weapon), each with own stats, sound and reload motion; wall buys and ammo
 - [x] Mystery Crate (950), Reforger upgrade machine with 3 tiers per weapon (I 5,000 · II 12,500 · III 25,000, needs power; each tier far stronger), 5 perks needing power: Ironhide, Quickhand, Fleetfoot, Hairtrigger, Second Wind
 - [x] 5 power-ups: Resupply, Deadeye, Double Pay, Blackout, Rebuild
@@ -166,6 +168,7 @@ Rounds 1–3 are slow shamblers and easy. From round 5 some run (never more than
 - cooperative multiplayer · later
 
 ## Keep
+- I really like the map *(you said)*
 -
 
 ## Avoid

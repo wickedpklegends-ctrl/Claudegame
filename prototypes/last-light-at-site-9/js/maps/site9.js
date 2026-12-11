@@ -9,7 +9,7 @@
   S9.MAPS.site9 = {
     name: 'Site 9',
     cell: 2,            // metres a cell
-    size: [41, 36],     // columns, rows
+    size: [41, 54],     // columns, rows
     ceiling: 3.8,       // metres above each room's floor
     labDepth: -3.2,     // floor height underground
     playerStart: [6.5, 26.5, 0], // cell x, cell y, facing (radians; 0 faces north)
@@ -24,6 +24,10 @@
       { id: 'hall', name: 'Generator Hall', rects: [[29, 15, 2, 4]], floor: 0, tex: 'concrete', wall: 'concrete' },
       { id: 'power', name: 'Power Room', rects: [[29, 19, 8, 8]], floor: -3.2, tex: 'metal', wall: 'concrete' },
       { id: 'vault', name: 'Records Vault', rects: [[16, 32, 6, 3]], floor: -3.2, tex: 'concrete', wall: 'paint', hidden: true },
+      // the south wing, through the second door of the Receiving Bay
+      { id: 'passage', name: 'Loading Passage', rects: [[4, 31, 2, 6]], floor: 0, tex: 'concrete', wall: 'paint' },
+      { id: 'motor', name: 'Motor Pool', rects: [[3, 37, 24, 14]], floor: 0, tex: 'dirt', wall: 'brick', outdoor: true },
+      { id: 'barracks', name: 'Barracks', rects: [[28, 40, 10, 8]], floor: 0, tex: 'wood', wall: 'paint' },
     ],
     // ramps: the floor height slides from `from` to `to` along the axis across the rect
     ramps: [
@@ -37,6 +41,8 @@
       { id: 'd3', cells: [[11, 25], [11, 26]], cost: 1250, joins: ['start', 'stair'], label: 'Open the stairwell' },
       { id: 'd4', cells: [[29, 14], [30, 14]], cost: 1000, joins: ['yard', 'hall'], label: 'Open the generator hall' },
       { id: 'd5', cells: [[28, 22], [28, 23]], cost: 1250, joins: ['lab', 'power'], label: 'Open the blast door' },
+      { id: 'd6', cells: [[4, 30], [5, 30]], cost: 1500, joins: ['start', 'passage'], label: 'Open the loading shutter' },
+      { id: 'd7', cells: [[27, 43], [27, 44]], cost: 1250, joins: ['motor', 'barracks'], label: 'Open the barracks' },
     ],
     // the hidden wall: a cracked panel; E breaks it open for free
     hidden: { id: 'h1', cells: [[18, 31], [19, 31]], joins: ['lab', 'vault'] },
@@ -53,12 +59,22 @@
       { room: 'lab', cell: [15, 21], alcove: [[14, 21], [13, 21]] },
       { room: 'lab', cell: [23, 18], alcove: [[23, 17], [23, 16]] },
       { room: 'power', cell: [37, 23], alcove: [[38, 23], [39, 23]] },
+      { room: 'motor', cell: [12, 36], alcove: [[12, 35], [12, 34]] },
+      { room: 'motor', cell: [24, 36], alcove: [[24, 35], [24, 34]] },
+      { room: 'motor', cell: [2, 42], alcove: [[1, 42], [0, 42]] },
+      { room: 'motor', cell: [2, 48], alcove: [[1, 48], [0, 48]] },
+      { room: 'motor', cell: [10, 51], alcove: [[10, 52], [10, 53]] },
+      { room: 'motor', cell: [20, 51], alcove: [[20, 52], [20, 53]] },
+      { room: 'barracks', cell: [38, 42], alcove: [[39, 42], [40, 42]] },
+      { room: 'barracks', cell: [33, 48], alcove: [[33, 49], [33, 50]] },
     ],
     // ground spawns: zombies claw up out of the dirt or a floor vent, in that room
     groundSpawns: [
       { room: 'yard', cell: [16, 5] }, { room: 'yard', cell: [30, 12] }, { room: 'yard', cell: [24, 4] },
       { room: 'lab', cell: [26, 29] }, { room: 'lab', cell: [17, 20] },
       { room: 'power', cell: [35, 25] }, { room: 'west', cell: [6, 13] },
+      { room: 'motor', cell: [8, 45] }, { room: 'motor', cell: [20, 40] }, { room: 'motor', cell: [15, 49] },
+      { room: 'motor', cell: [24, 47] }, { room: 'barracks', cell: [35, 46] },
     ],
     // shop and story objects. at: cell; face: which way the front looks (n, s, e, w)
     objects: [
@@ -69,6 +85,10 @@
       { type: 'crate', at: [22, 3], face: 's', spot: 0 },
       { type: 'crate', at: [26, 30], face: 'n', spot: 1 },
       { type: 'crate', at: [36, 21], face: 'w', spot: 2 },
+      { type: 'crate', at: [14, 50], face: 'n', spot: 3 },
+      { type: 'wallbuy', weapon: 'longwatch', at: [26, 39], face: 'w' },
+      { type: 'wallbuy', weapon: 'hammerline', at: [28, 46], face: 'e' },
+      { type: 'grenades', at: [37, 41], face: 'w', cost: 250 },
       { type: 'reforger', at: [22, 19], face: 's' },
       { type: 'perk', perk: 'secondwind', at: [10, 28], face: 'w' },
       { type: 'perk', perk: 'fleetfoot', at: [5, 17], face: 'e' },
@@ -90,6 +110,10 @@
         text: 'Main breaker tripped. Throw the lever to restore the lights, the reforging press and the tonic machines. God help whoever is still down here.' },
       { type: 'note', at: [20, 32], face: 's', title: 'Unsent letter',
         text: 'Three reels of the last transmission are hidden in this facility. Play them on the radio in the receiving bay and whoever is listening will know what Hale did. There is something for you in the radio cabinet.' },
+      { type: 'note', at: [4, 33], face: 'e', title: 'Loading order, 2 Nov 1944',
+        text: 'All vehicles to stay in the motor pool until the quarantine lifts. Drivers are confined to barracks. The fence is electrified. Anyone who climbs it is not to be helped.' },
+      { type: 'note', at: [32, 40], face: 's', title: 'Diary, Private R. Moss',
+        text: 'Sergeant says the noise from the lab is the generators. Generators do not scratch. Corporal Dale went out to the trucks an hour ago. I can see him standing out there. He is not moving right.' },
     ],
     // lights: cell, height above floor, colour, strength, range. emergency: on before the power.
     lights: [
@@ -106,6 +130,14 @@
       { at: [33, 22.5], h: 3.4, colour: 0xffb060, power: 32, range: 16, flicker: 0.3 },
       { at: [33, 25], h: 3.3, colour: 0xff3020, power: 10, range: 10, emergency: true },
       { at: [19, 33], h: 2.8, colour: 0x7fff9a, power: 10, range: 9, always: true, flicker: 0.4 },
+      { at: [4.5, 33.5], h: 3.2, colour: 0xff3020, power: 8, range: 9, emergency: true },
+      { at: [8, 40], h: 4.5, colour: 0x9fb8ff, power: 14, range: 22, always: true },
+      { at: [21, 46], h: 4.5, colour: 0x9fb8ff, power: 12, range: 20, always: true },
+      { at: [14, 43], h: 4.5, colour: 0xffc070, power: 30, range: 20 },
+      { at: [6, 49], h: 4.5, colour: 0xffc070, power: 22, range: 16, flicker: 0.2 },
+      { at: [31, 42.5], h: 3.3, colour: 0xffb060, power: 22, range: 13, flicker: 0.35 },
+      { at: [35.5, 45.5], h: 3.3, colour: 0xffb060, power: 20, range: 13 },
+      { at: [33, 44], h: 3.2, colour: 0xff3020, power: 8, range: 10, emergency: true },
     ],
     // props: furniture and set dressing. solid: blocks the cell. rot: quarter turns.
     props: [
@@ -130,12 +162,24 @@
       { kind: 'generator', at: [31, 21.5], solid: true }, { kind: 'generator', at: [34, 24], solid: true },
       { kind: 'barrel', at: [36.3, 19.6] }, { kind: 'pipes', at: [32.5, 19.3] },
       // vault
+      // loading passage, motor pool and barracks
+      { kind: 'crates', at: [5.4, 35.5] }, { kind: 'barrel', at: [4.4, 31.6] },
+      { kind: 'truck', at: [9.5, 41.5], solid: true }, { kind: 'truck', at: [17.5, 44.5], solid: true }, { kind: 'truck', at: [22.5, 39.5], solid: true },
+      { kind: 'crates', at: [5.5, 46.5], solid: true }, { kind: 'crates', at: [24.5, 49.5], solid: true }, { kind: 'crates', at: [12.5, 38.5], solid: true },
+      { kind: 'sandbags', at: [8, 48.6] }, { kind: 'sandbags', at: [19, 49], rot: 1 }, { kind: 'sandbags', at: [14, 41.2] },
+      { kind: 'barrel', at: [3.6, 39.5] }, { kind: 'barrel', at: [25.6, 45.4] }, { kind: 'barrel', at: [11.4, 49.6] },
+      { kind: 'lamppost', at: [14, 43] }, { kind: 'lamppost', at: [6, 49] }, { kind: 'tree', at: [4, 37.8] }, { kind: 'tree', at: [25.5, 50] },
+      { kind: 'wire', at: [12, 50.6] }, { kind: 'wire', at: [21, 50.6] }, { kind: 'bench', at: [20.5, 37.5] },
+      { kind: 'desk', at: [30, 41.5], rot: 1 }, { kind: 'chair', at: [31, 42.3], toppled: true }, { kind: 'shelf', at: [36.5, 47.3], rot: 2 },
+      { kind: 'cabinet', at: [37.4, 44.5], rot: 3, toppled: true }, { kind: 'crates', at: [29, 47], solid: true }, { kind: 'desk', at: [34.5, 41.2], broken: true },
+      { kind: 'chair', at: [33.5, 46], rot: 2 },
       { kind: 'shelf', at: [16.5, 33.5], rot: 1 }, { kind: 'shelf', at: [21.5, 33.5], rot: 3 }, { kind: 'desk', at: [19, 33.8] },
     ],
     // blood: decals on floors (f) and walls (w), at cells; size in metres
     blood: [
       [5, 24, 'f', 1.6], [9, 28, 'f', 1.2], [6, 15, 'f', 2], [11, 13, 'f', 1.4], [20, 10, 'f', 2.2], [29, 6, 'f', 1.5],
       [18, 22, 'f', 2.4], [25, 26, 'f', 1.8], [22, 29, 'f', 1.3], [33, 23, 'f', 2], [19, 33, 'f', 1.4],
+      [5, 34, 'f', 1.4], [10, 44, 'f', 2.2], [18, 47, 'f', 1.8], [24, 41, 'f', 1.5], [31, 45, 'f', 1.6], [36, 43, 'f', 1.2],
     ],
   };
 })();

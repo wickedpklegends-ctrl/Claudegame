@@ -41,14 +41,14 @@
       name: 'Longwatch .50', cls: 'Sniper rifle', model: 'sniper', sound: 'sniper',
       dmg: 520, rpm: 48, auto: false, mag: 5, reserve: 45, reload: 3.0,
       spreadHip: 7.0, spreadAds: 0.0, recoil: 6.5, headMul: 4.0, pierce: 4, zoom: 4.0, range: 200,
-      crate: 7, cost: 0, scope: true,
+      crate: 7, cost: 2000, scope: true,
       up: { name: 'Longwatch "Requiem"', dmg: 1600, mag: 8, reserve: 80, rpm: 64, recoil: 5 },
     },
     hammerline: {
       name: 'Hammerline M7', cls: 'Light machine gun', model: 'lmg', sound: 'lmg',
       dmg: 68, rpm: 640, auto: true, mag: 100, reserve: 400, reload: 4.6,
       spreadHip: 4.5, spreadAds: 1.1, recoil: 0.95, headMul: 2.2, pierce: 3, zoom: 1.3, range: 90,
-      crate: 7, cost: 0,
+      crate: 7, cost: 3000,
       up: { name: 'Hammerline "Avalanche"', dmg: 175, mag: 150, reserve: 750, rpm: 720, recoil: 0.75 },
     },
     aether: {
